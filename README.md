@@ -7,7 +7,7 @@ under the GNU General Public License, and so are livesfo's conversions of them. 
 corresponding source.
 
 It covers the converted files livesfo serves under `/m/`, as listed in its index generated
-2026-11-16T08:00:02.525Z: 151 liveries of 37 airframes. [SERVED.json](SERVED.json) names every served file
+2026-11-16T08:00:02.525Z: 186 liveries of 37 airframes. [SERVED.json](SERVED.json) names every served file
 with its SHA-256. Its `production` record covers the deployed /m/ inventory, including
 compressed copies, photo-traced crowd texture paths and older files retained at their existing URLs. The
 `indexed` list is what the current fleet and bake indexes name, including compressed copies. The
@@ -15,8 +15,8 @@ compressed copies, photo-traced crowd texture paths and older files retained at 
 older files still served at their existing URLs, under the earlier release whose SERVED.json records each with
 that hash; that release holds the source of the converted ones.
 
-**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (62 MB) and the redrawn paint of livesfo's liveries on the library's airframes (98 MB). The release
-[`index-2026-12-19`](../../releases/tag/index-2026-12-19) holds the whole of it as one zip, paint maps included.
+**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (62 MB) and the redrawn paint of livesfo's liveries on the library's airframes (164 MB). The release
+[`index-2026-12-20`](../../releases/tag/index-2026-12-20) holds the whole of it as one zip, paint maps included.
 
 ## How the served files are made
 
@@ -87,6 +87,11 @@ that hash; that release holds the source of the converted ones.
      own aircraft models through `trace/kitgeo.mjs`; those aren't part of this source.)
    - `nacelle`: the A330-900's Trent 7000 nacelle shell has no texture. `nacelle.mjs` sets its material's
      base colour to the livery's cowl colour, in the full and the lite glTF.
+   - `pylon`: that shell is one mesh with the engines' pylon fairings. After `nacelle`, `pylon.mjs`'s
+     `splitPylon(glTF, geometry, meshopt)` (`meshopt` from the converter's `tools/fleet/gltf.mjs`) moves each
+     pylon (a connected piece with a corner more than 2 m from its engine's spin axis) to a mesh and node of its own, in
+     white. It re-encodes the two index lists onto the end of a copy of the template's geometry file, the vertex data
+     shared, and that copy is the model's own geometry (`g/`), for the full and the lite glTF.
 4. **The baked liveries**, when listed in SERVED.json, are library liveries
    projected onto the fuselage and fin textures of livesfo's own aircraft models (which aren't part of this source),
    so the site's crowd wears the paint its detailed models show. `bakes/` holds the image each was made from, the
@@ -148,7 +153,7 @@ that hash; that release holds the source of the converted ones.
 - The library's paint maps, records and scripts, as adaptations of those models and the means of building them: the
   same terms.
 - livesfo's liveries written onto the library's airframes (`reverse/`): the same terms as the airframe they're on. Those
-  drawn from photos (b763f-ups-rb, a359-sas-rb, a21n-fft-rb, a20n-fft-rb, a320-fft-rb, a321-fft-rb, a20n-voi-rb, a21n-voi-rb, a320-voi-rb, a339-ity-rb, a35k-qtr-rb, b77w-ces-rb, b77w-csn-rb, a339-dal-rb, a223-jbu-rb, b789-current-ely-rb, b77w-aal-rb, b788-aal-rb, a359-aic-rb, b789-current-aal-rb, b772-aal-rb, b738-scx-rb, b739-scx-rb, a320-aay-rb, a319-aay-rb, a21n-nks-rb, a20n-nks-rb, b738-vxp-rb) adapt photos whose licences
+  drawn from photos (b763f-ups-rb, a359-sas-rb, a21n-fft-rb, a20n-fft-rb, a320-fft-rb, a321-fft-rb, a20n-voi-rb, a21n-voi-rb, a320-voi-rb, a339-ity-rb, a35k-qtr-rb, b77w-ces-rb, b77w-csn-rb, a339-dal-rb, a223-jbu-rb, b789-current-ely-rb, b77w-aal-rb, b788-aal-rb, a359-aic-rb, b789-current-aal-rb, b772-aal-rb, b738-scx-rb, b739-scx-rb, a320-aay-rb, a319-aay-rb, a21n-nks-rb, a20n-nks-rb, b738-vxp-rb, a320-ezy-rb, a20n-baw-rb, a20n-ezy-rb, a320-baw-rb, a319-ezy-rb, a319-baw-rb, a21n-ezy-rb, a21n-baw-rb, a321-baw-rb, a339-vir-rb, b789-current-baw-rb, a35k-baw-rb, b738-jal-rb, a21n-ana-rb, a20n-ana-rb, a321-ana-rb, a359-jal-rb, b763-jal-rb, b78x-ana-rb, b738-ana-rb, b788-ana-rb, b788-jal-rb, b38m-aca-rb, b38m-rou-rb, b38m-wja-rb, b77w-aca-rb, b737-wja-rb, b738-wja-rb, a321-rou-rb, b789-current-aca-rb, a21n-klm-rb, a333-klm-rb, e75l-klm-rb, b738-klm-rb, b77w-klm-rb) adapt photos whose licences
   (CC BY 2.0, CC BY 4.0, CC0, public domain) allow that, CC BY with credit: each photo, its author and licence are in SERVED.json.
 - livesfo's converter: GPL-2.0-or-later ([converter/LICENSE](converter/LICENSE)). Version 3's text is in
   [COPYING.GPL-3.0](COPYING.GPL-3.0), for the parts that allow later versions.
