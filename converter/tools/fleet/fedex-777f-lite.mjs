@@ -1,0 +1,29 @@
+import { update } from './retain-surface.mjs';
+update({
+  "b77f-fdx-rb": [
+    [
+      1,
+      "AFR7_surface"
+    ],
+    [
+      47,
+      "AFR8LAT_surface"
+    ],
+    [
+      101,
+      "AFR8LAT_surface"
+    ],
+    [
+      102,
+      "AFR8LAT_surface"
+    ],
+    [
+      103,
+      "AFR8LAT_surface"
+    ],
+    [
+      104,
+      "AFR8LAT_surface"
+    ]
+  ]
+});

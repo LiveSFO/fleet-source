@@ -15,8 +15,8 @@ compressed copies, photo-traced crowd texture paths and older files retained at 
 older files still served at their existing URLs, under the earlier release whose SERVED.json records each with
 that hash; that release holds the source of the converted ones.
 
-**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (63 MB) and the redrawn paint of livesfo's liveries on the library's airframes (105 MB). The release
-[`index-2026-11-25`](../../releases/tag/index-2026-11-25) holds the whole of it as one zip, paint maps included.
+**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (62 MB) and the redrawn paint of livesfo's liveries on the library's airframes (98 MB). The release
+[`index-2026-12-19`](../../releases/tag/index-2026-12-19) holds the whole of it as one zip, paint maps included.
 
 ## How the served files are made
 
@@ -60,13 +60,39 @@ that hash; that release holds the source of the converted ones.
 3. **livesfo's converter** (`converter/`, GPL-2.0-or-later) includes `tools/fleet-convert.mjs` and the local
    modules it imports. It turns each library export into meshopt-compressed geometry, KTX2 textures and a glTF
    with the rig and lights in `extras.livesfo`. `converter/fits.json` holds the recorded fit values.
+   A model SERVED.json gives a `converter` (a223-delta: index-2026-11-21) is still served
+   as an earlier release's converter built it: that converter, with its fit table, is in this repository's history
+   under that release's tag and in its release zip. This one builds the model otherwise. The redrawn liveries whose
+   `template` it is share its files.
    Beside it, `tools/fleet/recolor.mjs` and `tools/fleet/bake-recolor.json`: the palette swap livesfo's bake tool
    applies to the liveries named there (below, 4).
+   Also beside it, in `converter/tools/fleet/` with the modules they import: the steps after the converter (or
+   after the bake and the redrawing, 4 and 5) that made served files. SERVED.json's `steps` names each one's scripts
+   and what it made (models by their index key, bakes by theirs):
+   - `lite`: lite glTFs that keep some meshes of the full glTF. `retain-surface.mjs`'s `retain(lite, liteGeometry,
+     full, fullGeometry, meshes)` copies each named mesh's accessors and compressed vertex and index streams from the
+     full glTF into the lite one, and the lite glTF and its geometry are written again. Each plan (the scripts that
+     import it) names its models and the meshes, by mesh index and material.
+   - `ink`: the M and S body textures of these bakes are `downsample-ink.mjs`'s `reducePaint(L, w, h)`: the L
+     image's 2× or 4× box average, with the cabin lettering's local contrast restored, each channel kept within the
+     range of the pixels it averages. They are encoded as the L is. Each plan (the scripts that import it) names its bake.
+   - `md11-paint`: the MD-11's bake. `md11-paint.mjs`'s `md11Paint` draws its body and both fins from
+     FedEx's 767F paint as the bake tool projected it onto the MD-11: the titles upright on the body, the marks on the
+     three engines (their strip of the body image is `engineMap` in the bake index), the fins plain. The images in
+     `bakes/` are what it drew. Its M and S are those images resized with `image.mjs`'s `resize` (the fins then
+     to powers of two, as at L), not box averages.
+   - `uv`: a redrawn livery whose template's fuselage texture overlaps between the doors. Its file in
+     `trace/atlas/` moves those texture coordinates to new columns in the full glTF's geometry (`fitUV`); the
+     redrawn images in `reverse/` already use the new layout. (Its `restore`, which drew them, also reads livesfo's
+     own aircraft models through `trace/kitgeo.mjs`; those aren't part of this source.)
+   - `nacelle`: the A330-900's Trent 7000 nacelle shell has no texture. `nacelle.mjs` sets its material's
+     base colour to the livery's cowl colour, in the full and the lite glTF.
 4. **The baked liveries**, when listed in SERVED.json, are library liveries
    projected onto the fuselage and fin textures of livesfo's own aircraft models (which aren't part of this source),
    so the site's crowd wears the paint its detailed models show. `bakes/` holds the image each was made from, the
    preferred form for changing it. The served textures are KTX2 (ETC1S, basisu 2.50: `-mipmap -y_flip
-   -comp_level 2 -q 255`): the image as it is (L), and its 2× and 4× box averages (M, S). A bake with
+   -comp_level 2 -q 255`): the image as it is (L), and its 2× and 4× box averages (M, S). The bakes
+   SERVED.json's `steps` names under `md11-paint` and `ink` were made otherwise (above, 3). A bake with
    `recolor` had its palette swapped as it was baked: each pixel drawn as the same blend of the `to` colours as it
    was of the `from` colours (white and black kept). Its image in `bakes/` is as baked, after the swap. The
    swap is `converter/tools/fleet/recolor.mjs`, with the pairs in `converter/tools/fleet/bake-recolor.json`. The
@@ -80,7 +106,8 @@ that hash; that release holds the source of the converted ones.
    traced from photos): one of the library's liveries of that type (the template) with its paint images redrawn, the
    fuselage and fin from that livery, the rest the template's. `reverse/` holds the redrawn images (PNG); each entry
    names its template and what it was drawn from. Those drawn from photos credit them (SERVED.json gives each photo's
-   licence; CC BY's terms ask for the credit).
+   licence; CC BY's terms ask for the credit). The ones SERVED.json's `steps` names were changed
+   further (above, 3).
 
 ## Rebuilding
 
@@ -94,6 +121,8 @@ that hash; that release holds the source of the converted ones.
    `--src` at the reconstructed library directory containing `assets/airliners/`.
    Run `node tools/fleet-convert.mjs --src <library> --fits fits.json --no-index`.
    `tools/fleet/config.mjs` holds the batch, exclusions and texture rules.
+4. Then the steps SERVED.json's `steps` names (above, 3), each the function its plan or tool calls. The plans run
+   in livesfo's own checkout, where they read and write its indexes (`shared/fleet.json`, `shared/fleet-bakes.json`).
 
 ## Outside this source release
 
