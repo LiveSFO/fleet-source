@@ -34,7 +34,7 @@ import { decodePNG, encodePNG, resize, stats } from './fleet/image.mjs';
 import { kitTransform, kitFit, applyKitFit, compressLeg, splitBelow, transformMesh, concat, weld, simplify, reorder, quantize, bounds, apply, capHoles } from './fleet/geometry.mjs';
 import vm from 'node:vm';
 import { matches, chainFor, motionOut, lightsOut, valueAt } from './fleet/rig.mjs';
-import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX } from './fleet/config.mjs';
+import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT } from './fleet/config.mjs';
 import { kitLookup, isFreighter } from './fleet/kit-lookup.mjs';
 import { fitInputKey, fitTableJSON, readFitTable } from './fleet/fit-table.mjs';
 import { isCargoDoorBacking, isCargoDoorShell, withoutCargoDoorShells } from './fleet/cargo-doors.mjs';
@@ -213,9 +213,11 @@ function loadLivery(asset) {
     }
     log(`  ${asset.selector}: ${wingAtlas.image} corrected on the wings (${mats.size} materials)`);
   }
+  // the gear's flat paints (config.mjs GEAR_PAINT), one material each, for the parts that take them (convertVariant)
+  const gearMats = GEAR_PAINT.kinds.map(k => json.materials.push({ name: k.name, pbrMetallicRoughness: { baseColorFactor: k.color, metallicFactor: k.metallic, roughnessFactor: k.roughness } }) - 1);
   const rig = JSON.parse(fs.readFileSync(path.join(LIB, asset.rig), 'utf8'));
   const imgHash = (json.images || []).map((_, i) => sha(imageBytes(json, binOut, i)).slice(0, 20));
-  return { asset, json, bin: binOut, rig, imgHash, wingPaintImage, livery: asset.selector.split('/')[1] };
+  return { asset, json, bin: binOut, rig, imgHash, wingPaintImage, gearMats, livery: asset.selector.split('/')[1] };
 }
 /** the geometry's identity, materials aside: liveries with equal signatures share one geometry buffer */
 function geoSignature(L) {
@@ -358,6 +360,23 @@ async function convertVariant(af, liveries, MO, report) {
     const internal = x.sourcePartId !== undefined && internalIds.size ? internalIds.has(x.sourcePartId) : internalNames.has(x.sourceName || n.name);
     parts.push({ node: n, mi, internal, prims: prims.map((p, j) => ({ j, mat: p.material, mesh: { pos: accessor(json, bin, p.attributes.POSITION), nrm: accessor(json, bin, p.attributes.NORMAL), uv: p.attributes.TEXCOORD_0 !== undefined ? accessor(json, bin, p.attributes.TEXCOORD_0) : null, idx: Uint32Array.from(accessor(json, bin, p.indices)) } })) });
   }
+  // ---- the gear in flat paint (config.mjs GEAR_PAINT): a gear part's primitive whose UVs lie mostly outside an image
+  // the airframe's other parts use, by kind from its name (part index:primitive → kind index)
+  const imgOfMat = k => texOf(json, (json.materials[k] || {}).pbrMetallicRoughness?.baseColorTexture);
+  const otherImgs = new Set(); for (const p of parts) if (!p.internal) for (const q of p.prims) if (q.mesh.uv && imgOfMat(q.mat) >= 0) otherImgs.add(imgOfMat(q.mat));
+  const flatOf = new Map();
+  parts.forEach((p, pi) => { if (!p.internal) return; p.prims.forEach((q, qi) => {
+    const U = q.mesh.uv; if (!U || !otherImgs.has(imgOfMat(q.mat))) return;
+    let out = 0; for (let i = 0; i < U.length; i += 2) if (U[i] < -0.5 || U[i] > 1.5 || U[i + 1] < -0.5 || U[i + 1] > 1.5) out++;
+    if (out > GEAR_PAINT.offImage * (U.length / 2)) flatOf.set(`${pi}:${qi}`, GEAR_PAINT.kinds.findIndex(k => k.re.test(p.node.name || '')));
+  }); });
+  // and the gear primitives merged with them (the same motions and material: one leg's assembly), so no merged mesh is
+  // left in part (its slot's grid would change); matched by the materials' keys, without registering them
+  const offCount = flatOf.size, legKey = (p, q) => p.mi.join(',') + '#' + liveries.map(L => matKey(L, L.json.meshes[p.node.mesh].primitives[q.j].material)).join('|');
+  const flatLegs = new Set([...flatOf.keys()].map(id => { const [pi, qi] = id.split(':').map(Number); return legKey(parts[pi], parts[pi].prims[qi]); }));
+  parts.forEach((p, pi) => { if (!p.internal) return; p.prims.forEach((q, qi) => { if (!flatOf.has(`${pi}:${qi}`) && flatLegs.has(legKey(p, q))) flatOf.set(`${pi}:${qi}`, GEAR_PAINT.kinds.findIndex(k => k.re.test(p.node.name || ''))); }); });
+  if (flatOf.size) { const n = GEAR_PAINT.kinds.map((k, ki) => [...flatOf.values()].filter(v => v === ki).length); log(`  ${flatOf.size} gear primitives in flat paint (${offCount} with their UVs outside the image they share, ${flatOf.size - offCount} merged with them): ${GEAR_PAINT.kinds.map((k, ki) => `${n[ki]} ${k.name.replace('gear ', '')}`).join(', ')}`); }
+
   // ---- into the kit frame: fitted to its kit twin where it has one (levelled at the twin's height, each gear leg
   // compressed onto the ground: geometry.mjs kitFit, D-149), else levelled on its own gear (kitTransform)
   const entries = parts.flatMap((p, pi) => p.prims.map((q, qi) => ({ pi, qi, pos: q.mesh.pos, idx: q.mesh.idx, gear: p.internal || p.mi.some(i => motions[i].control === 'gear') })));
@@ -472,15 +491,20 @@ async function convertVariant(af, liveries, MO, report) {
     log(`  stretched to ${SF.aftTo} m: ${[...spanOf].map(([pi, [z0, z1]]) => `${parts[pi].node.name} ${z0.toFixed(2)}–${z1.toFixed(2)}`).join(', ')}`);
   }
   const stretched = (mesh, pi) => { const sp = spanOf.get(pi); if (!sp) return mesh; const [z0, z1] = sp, k = (SF.aftTo - z0) / (z1 - z0); for (let i = 2; i < mesh.pos.length; i += 3) if (mesh.pos[i] > z0) mesh.pos[i] = z0 + (mesh.pos[i] - z0) * k; return mesh; };
-  const groupFor = (mi, internal, slot) => {
+  const groupFor = (mi, internal, slot, into = groups) => {
     const g = mi.join(',') + (internal ? '|i' : ''), key = g + '#' + slot;
-    let e = groups.get(key); if (!e) groups.set(key, (e = { g, mi, internal, slot, meshes: [], names: new Set() }));
+    let e = into.get(key); if (!e) into.set(key, (e = { g, mi, internal, slot, meshes: [], names: new Set() }));
     return e;
   };
+  // (GEAR_PAINT: the groups the flat primitives leave, as they'd have been: their UVs still set their slot's grid and
+  // their surface their image's budget, so every other part and every image converts as before)
+  const shadows = new Map(), flatSlot = ki => liveries.map((L, li) => keyOf(li, L.gearMats[ki])).join('.');
   let panesAdded = 0;
   parts.forEach((part, pi) => {
     part.prims.forEach((pr, qi) => {
-      const slot = liveries.map((L, li) => keyOf(li, L.json.meshes[part.node.mesh].primitives[pr.j].material)).join('.');
+      const slot0 = liveries.map((L, li) => keyOf(li, L.json.meshes[part.node.mesh].primitives[pr.j].material)).join('.');
+      const flat = flatOf.has(`${pi}:${qi}`) ? flatOf.get(`${pi}:${qi}`) : -1, slot = flat >= 0 ? flatSlot(flat) : slot0;
+      const shadow = (mi, mesh) => { if (flat >= 0) groupFor(mi, part.internal, slot0, shadows).meshes.push(mesh); };
       let tm = stretched(shiftNear(shifted(transformMesh(pr.mesh, P), shiftOf.get(pi)), part.node.name), pi);
       const leg = legOf.get(entryOf.get(`${pi}:${qi}`));
       // cockpit glass drawn as a frame with holes (config.mjs COCKPIT_PANES): each hole gets its pane (geometry.mjs capHoles)
@@ -488,12 +512,12 @@ async function convertVariant(af, liveries, MO, report) {
       if (COCKPIT_PANES.has(af) && gm && gm.extras && gm.extras.cockpitGlazing) { const c = capHoles(tm); if (c.panes) { tm = c.mesh; panesAdded += c.panes; } }
       if (leg && wowOf.has(leg)) {
         const [lo, hi] = splitBelow(tm, leg.cut);
-        if (hi) { const e = groupFor(part.mi, part.internal, slot); e.meshes.push(hi); e.names.add(part.node.name); }
-        if (lo) { const e = groupFor([...part.mi, wowOf.get(leg)], part.internal, slot); e.meshes.push(lo); e.names.add(part.node.name); }
+        if (hi) { const e = groupFor(part.mi, part.internal, slot); e.meshes.push(hi); e.names.add(part.node.name); shadow(part.mi, hi); }
+        if (lo) { const e = groupFor([...part.mi, wowOf.get(leg)], part.internal, slot); e.meshes.push(lo); e.names.add(part.node.name); shadow([...part.mi, wowOf.get(leg)], lo); }
         return;
       }
       if (leg) compressLeg(tm, leg);
-      const e = groupFor(part.mi, part.internal, slot); e.meshes.push(tm); e.names.add(part.node.name);
+      const e = groupFor(part.mi, part.internal, slot); e.meshes.push(tm); e.names.add(part.node.name); shadow(part.mi, tm);
     });
   });
   if (panesAdded) log(`  ${panesAdded} cockpit window${panesAdded > 1 ? 's' : ''} left open in the library's glazing given panes`);
@@ -509,9 +533,16 @@ async function convertVariant(af, liveries, MO, report) {
     return { ...e, mats, mesh, ...surfaceOf(mesh) };
   });
   if (uvWrapped) log(`  ${uvWrapped} stray UV coordinates wrapped back (the library's ±hundreds; a slot's range is quantized to ${GEO.uvBits} bits)`);
+  // (GEAR_PAINT) the groups the flat primitives left, merged as they'd have been, for their slot's grid and their image's
+  // budget only (never drawn). A group they'd leave only in part would set another grid: refused
+  let shadowMerged = [...shadows.entries()].map(([key, e]) => {
+    if (groups.has(key)) throw new Error(`${af}: GEAR_PAINT would leave a group in part (${[...groups.get(key).names].slice(0, 4).join(', ')} stay), and change its slot's grid`);
+    const mesh = weld(concat(e.meshes)); wrapStrayUVs(mesh);
+    return { ...e, mats: e.slot.split('.').map((id, li) => slotMats[li].get(+id)), mesh, ...surfaceOf(mesh) };
+  });
   const tris0 = merged.reduce((s, m) => s + m.mesh.idx.length / 3, 0);
   // ---- the desktop hero's own detail: over budget (the 777 family, the 787s), simplified within 5 mm
-  if (tris0 > GEO.heroTris) merged = merged.map(m => ({ ...m, mesh: simplify(MO.MeshoptSimplifier, m.mesh, GEO.heroError) }));
+  if (tris0 > GEO.heroTris) { merged = merged.map(m => ({ ...m, mesh: simplify(MO.MeshoptSimplifier, m.mesh, GEO.heroError) })); shadowMerged = shadowMerged.map(m => ({ ...m, mesh: simplify(MO.MeshoptSimplifier, m.mesh, GEO.heroError) })); }
   const tris = merged.reduce((s, m) => s + m.mesh.idx.length / 3, 0);
   const lods = {};
   for (const [name, err] of Object.entries(GEO.lodErrors)) lods[name] = merged.map(m => simplify(MO.MeshoptSimplifier, m.mesh, err));
@@ -530,7 +561,7 @@ async function convertVariant(af, liveries, MO, report) {
   const grid = { off: bb.min.map(v => Math.floor(v * 100) / 100), step: GEO.posStep };
   // UV ranges per material slot (each livery's material there gets the same transform: the geometry is shared)
   const uvq = new Map();
-  for (const m of merged) {
+  for (const m of [...merged, ...shadowMerged]) {   // (GEAR_PAINT's shadows: the grid as it was)
     if (!m.mesh.uv) continue;
     const key = m.slot; let q = uvq.get(key);
     const U = m.mesh.uv; let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
@@ -601,7 +632,7 @@ async function convertVariant(af, liveries, MO, report) {
     }
     // the images this livery's kept materials use
     const used = new Map();   // image index → { paint, area (m² of surface), uv (share of the image those surfaces use) }
-    for (const m of merged) {
+    for (const m of [...merged, ...shadowMerged]) {   // (GEAR_PAINT's shadows: the budget as it was)
       const mm = lj.materials[m.mats[li].k], pbr = mm.pbrMetallicRoughness || {};
       // a cabin-window mask (the 737 MAX's painted windows): kept, for the cabin lights at night (D-144)
       const ei = mm.extras && mm.extras.cabinWindow ? texOf(lj, mm.emissiveTexture) : -1;

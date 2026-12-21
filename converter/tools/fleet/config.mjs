@@ -162,6 +162,27 @@ export const DROP_FINISH = { 'b38m/alaska': ['alaska-nacelles'] };
 export const MAT_FIX = { 'b763/delta': { '_Gray_Gl_surface': [0.9301, 0.9387, 0.9473, 1] } };
 
 /**
+ * Landing gear in flat paint (LS-359; LS-351's #2, D-455: the class, not the case). A gear part (the rig's internal
+ * parts) whose UVs lie mostly outside an image the airframe's other parts use was mapped to nothing in it: drawn, it
+ * samples that image tiled. The 767 source (dogsaysmoo's 767-300.ac, every 767 airframe in the library: b763, b763f,
+ * b762f) maps its gear, tyres, wheels, axles and struts, onto the wing's image with UVs tens of units out, so its tyres
+ * took the wing paint's tone: pale on JAL's and ANA's light wings, darker on Delta's, never the rubber's black. Such a
+ * part's primitive draws in flat paint by kind instead, the first whose pattern its name matches: a tyre's rubber, a
+ * wheel's grey metal, else a strut's light grey (the real gear's: JA8986's and JA655J's photos). The library's census
+ * (20 Dec) finds such parts in the 767 family only. Its slot keeps its UV grid and the image its budget as before (the
+ * gear still counted in them), so every other part and every image converts as it did. Colours linear (sRGB #28292b,
+ * #969a9e, #c4c7cb).
+ */
+export const GEAR_PAINT = {
+  offImage: 0.5,   // (the share of a primitive's vertices with u or v outside -0.5 to 1.5)
+  kinds: [
+    { re: /tire|tyre/i, name: 'gear tyre', color: [0.0212, 0.0222, 0.0242, 1], metallic: 0, roughness: 0.85 },
+    { re: /whell|wheel|hub/i, name: 'gear wheel', color: [0.305, 0.3231, 0.3419, 1], metallic: 0.2, roughness: 0.5 },
+    { re: /./, name: 'gear strut', color: [0.552, 0.5711, 0.5972, 1], metallic: 0.1, roughness: 0.45 }
+  ]
+};
+
+/**
  * Paint corrected in the library's images (15 Nov, the user: "alaska's E75L seems to have a front half of the plane's
  * livery brighter than the 2nd half"). The library's E175 Alaska fuselage is a light grey white (228) with a pure-white
  * box (250) pasted over an older title on the forward fuselage, both sides: the front half read brighter (the bake took
