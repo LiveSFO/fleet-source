@@ -1,9 +1,10 @@
 livesfo's fleet converter (tools/fleet-convert.mjs and the modules it imports)
 and its bake's recolour step (tools/fleet/recolor.mjs, with tools/fleet/bake-recolor.json)
-and the steps after it that made served files (SERVED.json's steps): tools/fleet/delta-light-lite.mjs,
-tools/fleet/downsample-ink.mjs, tools/fleet/fedex-777f-lite.mjs, tools/fleet/md11-paint.mjs,
-tools/fleet/nacelle.mjs, tools/fleet/pylon.mjs, tools/fleet/qatar-lite.mjs, tools/fleet/retain-surface.mjs,
-tools/fleet/singapore-ink.mjs, tools/fleet/southwest-max-lite.mjs, tools/fleet/trace/atlas/a35k-qtr-rb.mjs,
+and the steps after it that made served files (SERVED.json's steps): tools/fleet/amx-paint.mjs,
+tools/fleet/delta-light-lite.mjs, tools/fleet/downsample-ink.mjs, tools/fleet/eva-paint.mjs,
+tools/fleet/fedex-777f-lite.mjs, tools/fleet/md11-paint.mjs, tools/fleet/nacelle.mjs, tools/fleet/pylon.mjs,
+tools/fleet/qatar-lite.mjs, tools/fleet/retain-surface.mjs, tools/fleet/singapore-ink.mjs,
+tools/fleet/southwest-max-lite.mjs, tools/fleet/trace/atlas/a35k-qtr-rb.mjs, tools/fleet/trace/cabin-paint.mjs,
 tools/fleet/trace/kitgeo.mjs, tools/fleet/vietnam-ink.mjs
 Copyright (C) 2026 livesfo
 

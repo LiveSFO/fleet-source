@@ -15,8 +15,8 @@ compressed copies, photo-traced crowd texture paths and older files retained at 
 older files still served at their existing URLs, under the earlier release whose SERVED.json records each with
 that hash; that release holds the source of the converted ones.
 
-**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (62 MB) and the redrawn paint of livesfo's liveries on the library's airframes (161 MB). The release
-[`index-2026-12-21`](../../releases/tag/index-2026-12-21) holds the whole of it as one zip, paint maps included.
+**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (61 MB) and the redrawn paint of livesfo's liveries on the library's airframes (158 MB). The release
+[`index-2026-12-22`](../../releases/tag/index-2026-12-22) holds the whole of it as one zip, paint maps included.
 
 ## How the served files are made
 
@@ -81,6 +81,13 @@ that hash; that release holds the source of the converted ones.
      three engines (their strip of the body image is `engineMap` in the bake index), the fins plain. The images in
      `bakes/` are what it drew. Its M and S are those images resized with `image.mjs`'s `resize` (the fins then
      to powers of two, as at L), not box averages.
+   - `body-paint`: bakes whose body a painter finishes. `amx-paint.mjs` (Aeroméxico's 737-800) and
+     `eva-paint.mjs` (EVA Air's 787-10) draw the title, the stripes and edges, the doors, windows and registration
+     over the airline's library paint as the bake tool projected it from its closest type; `amxFin` clears that
+     type's own letters off Aeroméxico's fin. The images in `bakes/` are what they drew. Their M and S are those
+     images resized with `image.mjs`'s `resize` (a fin a painter drew then to powers of two, as at L), not box
+     averages. (They read livesfo's own aircraft models through `trace/kitgeo.mjs`; those aren't part of this
+     source.)
    - `uv`: a redrawn livery whose template's fuselage texture overlaps between the doors. Its file in
      `trace/atlas/` moves those texture coordinates to new columns in the full glTF's geometry (`fitUV`); the
      redrawn images in `reverse/` already use the new layout. (Its `restore`, which drew them, also reads livesfo's
@@ -98,7 +105,7 @@ that hash; that release holds the source of the converted ones.
    so the site's crowd wears the paint its detailed models show. `bakes/` holds the image each was made from, the
    preferred form for changing it. The served textures are KTX2 (ETC1S, basisu 2.50: `-mipmap -y_flip
    -comp_level 2 -q 255`): the image as it is (L), and its 2× and 4× box averages (M, S). The bakes
-   SERVED.json's `steps` names under `md11-paint` and `ink` were made otherwise (above, 3). A bake with
+   SERVED.json's `steps` names under `md11-paint`, `body-paint` and `ink` were made otherwise (above, 3). A bake with
    `recolor` had its palette swapped as it was baked: each pixel drawn as the same blend of the `to` colours as it
    was of the `from` colours (white and black kept). Its image in `bakes/` is as baked, after the swap. The
    swap is `converter/tools/fleet/recolor.mjs`, with the pairs in `converter/tools/fleet/bake-recolor.json`. The
