@@ -40,9 +40,10 @@ export function barrel(source, out, kit) {
       put(q, color, Math.min(1, 0.5 - dist / px));
     }, s - half - margin, s + half + margin);
   }
-  function cabin({ trim = () => seam, rim = false } = {}) {
+  // (doors: false, LS-384's Japan Airlines: the photographs' own doors kept, only the windows drawn)
+  function cabin({ trim = () => seam, rim = false, doors = true } = {}) {
     const on = (side, right) => !side || side === 'both' || (side === 'right') === right;
-    for (const right of [false, true]) {
+    if (doors) for (const right of [false, true]) {
       for (const [z, width, height, side, sill = C.sill ?? T.fus.floor] of C.doors) {
         if (!on(side, right)) continue;
         const s = z + width / 2, ink = trim(s, right);

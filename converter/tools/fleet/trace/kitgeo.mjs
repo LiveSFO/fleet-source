@@ -23,6 +23,15 @@ const fnCache = new Map();
 /** the type's fuselage functions: raw(s, a, out) → [x, y, z]; hw, tp, bt, md (from the centreline at fus.yc); saSide */
 export function fusOf(key) { let f = fnCache.get(key); if (!f) { f = kit().geom.fuselageFn(typeOf(key)); fnCache.set(key, f); } return f; }
 
+/** the kit type's fin: its canvas's box (30_livery.js fin()), its edges at a height, and the heights its art is laid between: the
+ *  crown at the middle of the fin's root, and the fin's top */
+export function kitFin(kit) {
+  const T = typeOf(kit), F = T.fin, yc = T.fus.yc, fn = fusOf(kit), yb = yc + F.yBase, tan = Math.tan(F.sweepLE * Math.PI / 180);
+  return { L: T.L, foot: yc + fn.tp(Math.min(T.L, F.rootZ + F.rootChord * 0.5)), top: yb + F.height, crown: z => yc + fn.tp(Math.min(Math.max(z, 0), T.L * 0.999)),
+    box: { z0: Math.min(F.dorsal ? F.dorsal.z0 : F.rootZ, F.rootZ) - 0.3, z1: F.rootZ + F.height * tan + F.tipChord + 0.5, y0: yb - 0.9, y1: yb + F.height + 0.3 },
+    edges: y => { const l = F.rootZ + (y - yb) * tan; return [l, l + F.rootChord + Math.min(1, Math.max(0, (y - yb) / F.height)) * (F.tipChord - F.rootChord)]; } };
+}
+
 const D2R = Math.PI / 180;
 /**
  * A named point on the kit model of a type, or null (a point the type hasn't). Names:

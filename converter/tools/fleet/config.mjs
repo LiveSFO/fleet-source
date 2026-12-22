@@ -195,7 +195,21 @@ export const GEAR_PAINT = {
  */
 export const TEX_FIX = {
   'e75l/alaska': { image: 'authored-color-0', lift: { lo: 200, hi: 244, from: 228, to: 250, sat: 14 } },
-  'b752/delta': { image: 'DAL4', repair: 'repairDelta757Decal' }
+  'b752/delta': { image: 'DAL4', repair: 'repairDelta757Decal' },
+  'b77w/air-china': [
+    { image: 'authored-color-3', repair: 'repairAirChina777Body' },
+    { image: 'authored-color-1', repair: 'repairAirChina777Join' },
+    { image: 'authored-color-4', repair: 'repairAirChina777Fin' }
+  ]
+};
+
+export const PAINT_CREDITS = {
+  'b77w/air-china': {
+    id: 'air-china-777-b2031',
+    repo: 'B-2031 photo by beltz6 (calligraphy and phoenix masks adapted by livesfo)',
+    url: 'https://commons.wikimedia.org/wiki/File:Air_China_Boeing_777_at_LAX_(22935762725).jpg',
+    licence: 'cc-by-2.0'
+  }
 };
 
 // F-25. Breeze still needs the original atlas for the fin; Air Canada has a separate fin atlas.

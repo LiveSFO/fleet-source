@@ -1,3 +1,5 @@
+import airChina777 from './air-china-777-paint.json' with { type: 'json' };
+
 // F-29. The library's Delta 757-200 paint (b752/delta, its 4096² atlas "DAL4") carries a 2010 promotional decal under
 // the cockpit on both sides: Dalí's moustache in black with a grey shadow, "HIGH", "HIGH MUSEUM OF ART ATLANTA PRESENTS",
 // "DALÍ" in red and "AUG 7 - JAN 9" (the High Museum's "Dalí: The Late Work", 7 Aug 2010 to 9 Jan 2011, on one Delta
@@ -59,4 +61,68 @@ export function repairDelta757Decal({ w, h, data }) {
     cells.forEach((q, i) => { for (let c = 0; c < 3; c++) data[ch * q + c] = Math.round(F[3 * i + c]); });
   }
   return cells.length;
+}
+
+// Both UV strips run from nose to tail. The title reads left to right in world
+// views, while the flag's hoist and the phoenix's head face the nose on both sides.
+const AIR_CHINA_WHITE = [247, 248, 249];
+const ink = (r, g, b) => Math.min(r, g, b) < 240;
+const red = (r, g, b) => r - Math.min(g, b) > 5;
+
+function clearMark(image, x0, y0, x1, y1, match) {
+  let changed = 0;
+  const { w, data } = image;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const offset = 4 * (y * w + x);
+    if (!match(data[offset], data[offset + 1], data[offset + 2])) continue;
+    data.set(AIR_CHINA_WHITE, offset);
+    changed++;
+  }
+  return changed;
+}
+
+function paintMark({ w, data }, mark, left, top, rgb, mirror = false) {
+  let changed = 0;
+  for (const [row, runs] of mark.rows.entries()) for (let i = 0; i < runs.length; i += 3) {
+    const [start, end, coverage] = runs.slice(i, i + 3);
+    for (let x = start; x < end; x++) {
+      const column = mirror ? mark.width - 1 - x : x;
+      const offset = 4 * ((top + row) * w + left + column);
+      for (let c = 0; c < 3; c++) data[offset + c] = Math.round((rgb[c] * coverage + data[offset + c] * (255 - coverage)) / 255);
+      changed++;
+    }
+  }
+  return changed;
+}
+
+function airChinaAtlas({ w, h }) {
+  if (w !== 2048 || h !== 2048) throw new Error('Air China 777 paint expects its 2048 × 2048 source atlas');
+}
+
+export function repairAirChina777Body(image) {
+  airChinaAtlas(image);
+  let changed = 0;
+  for (const y of [0, 257]) {
+    changed += clearMark(image, 990, 23 + y, 1569, 82 + y, ink);
+    changed += paintMark(image, airChina777.title, 1000, 23 + y, [24, 26, 30], y === 0);
+    for (let row = 35 + y; row < 65 + y; row++) for (let x = 430; x < 478; x++) {
+      image.data.set([222, 41, 16], 4 * (row * image.w + x));
+    }
+    changed += 48 * 30 + paintMark(image, airChina777.stars, 430, 35 + y, [255, 224, 31]);
+  }
+  return changed;
+}
+
+export function repairAirChina777Join(image) {
+  airChinaAtlas(image);
+  return [0, 257].reduce((n, y) => n + clearMark(image, 671, 23 + y, 713, 82 + y, ink), 0);
+}
+
+export function repairAirChina777Fin(image) {
+  airChinaAtlas(image);
+  const cleaned = clearMark(image, 1470, 590, 1820, 1000, red) + clearMark(image, 1470, 1380, 1820, 1760, red);
+  // The stock emblems run into the swept leading edge, most visibly on starboard.
+  // Align the complete emblem with the real aircraft's mid-height fin station.
+  return cleaned + [0, 756].reduce((n, y) =>
+    n + paintMark(image, airChina777.phoenix, 1474, 750 + y, [213, 17, 39]), 0);
 }

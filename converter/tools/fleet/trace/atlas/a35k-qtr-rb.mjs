@@ -75,28 +75,10 @@ function fitTitle(atlas,body) {
     }
   }
 }
-export function restore(atlas, index, body, fin) {
+// (The fin was fitted here by hand as well, while reverse.mjs laid it by a leading edge that an aerial had tilted. It lays
+// it by the fin's own edge now: FIN_LINE, F-66 and F-68.)
+export function restore(atlas, index, body) {
   if (index!==1) return;
   if (atlas.w!==2048 || atlas.h!==2048) throw new Error('unexpected A35K atlas');
   if (body) fitTitle(atlas,decodePNG(fs.readFileSync(body)));
-  fitFin(atlas,fin);
-}
-
-// The library's swept leading edge cuts through the oryx's face. Fit the
-// actual projected emblem into the fin, using the rudder edge as the datum.
-function fitFin(atlas,fin) {
-  const k=atlas.w/900, d=atlas.data;
-  for (let y=Math.ceil(699*k); y<882*k; y++) {
-    const t=y/k-708, edge=10+.46*t, lead=Math.min(255,68+1.18*t);
-    for (let x=Math.floor((edge-4)*k); x<lead*k; x++) {
-      const v=(8+t*1.48)/266, u=(443-t*.53-(x/k-edge)*1.73)/440;
-      const p=4*(Math.floor(v*fin.h)*fin.w+Math.floor(u*fin.w));
-      const a=v<0 || v>=1 || u<0 || u>=1 ? 0 : Math.max(0,Math.min(1,(fin.data[p]-fin.data[p+1]-10)/34));
-      for (const xx of [x,Math.round(524.5*k)-x]) {
-        const q=4*(y*atlas.w+xx);
-        if (d[q+1]>222 || (x/k>lead-4 && d[q+1]<26 && d[q]<35)) continue;
-        for (let c=0; c<3; c++) d[q+c]=Math.round([198,202,206][c]*(1-a)+[97,21,52][c]*a);
-      }
-    }
-  }
 }

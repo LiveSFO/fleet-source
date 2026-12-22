@@ -34,7 +34,7 @@ import { decodePNG, encodePNG, resize, stats } from './fleet/image.mjs';
 import { kitTransform, kitFit, applyKitFit, compressLeg, splitBelow, transformMesh, concat, weld, simplify, reorder, quantize, bounds, apply, capHoles } from './fleet/geometry.mjs';
 import vm from 'node:vm';
 import { matches, chainFor, motionOut, lightsOut, valueAt } from './fleet/rig.mjs';
-import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT } from './fleet/config.mjs';
+import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT, PAINT_CREDITS } from './fleet/config.mjs';
 import { kitLookup, isFreighter } from './fleet/kit-lookup.mjs';
 import { fitInputKey, fitTableJSON, readFitTable } from './fleet/fit-table.mjs';
 import { isCargoDoorBacking, isCargoDoorShell, withoutCargoDoorShells } from './fleet/cargo-doors.mjs';
@@ -150,11 +150,10 @@ function loadLivery(asset) {
   }
   // an image's paint corrected (config.mjs TEX_FIX): the corrected PNG appended to the buffer, the image pointed at it
   let binOut = bin, wingPaintImage = -1;
-  const tf = TEX_FIX[asset.selector];
-  if (tf) {
+  for (const tf of [TEX_FIX[asset.selector]].flat().filter(Boolean)) {
     const i = (json.images || []).findIndex(x => x.name === tf.image);
     if (i < 0) throw new Error(`${asset.selector}: TEX_FIX image ${tf.image} not found`);
-    const png = decodePNG(imageBytes(json, bin, i)), ch = png.data.length / (png.w * png.h);
+    const png = decodePNG(imageBytes(json, binOut, i)), ch = png.data.length / (png.w * png.h);
     let n = 0, how = '';
     if (tf.lift) {
       const L = tf.lift, k = L.to / L.from;
@@ -172,9 +171,9 @@ function loadLivery(asset) {
       if (!n) throw new Error(`${asset.selector}: TEX_FIX repair ${tf.repair} changed nothing`);
     }
     const enc = encodePNG(png);
-    json.bufferViews.push({ buffer: 0, byteOffset: bin.length, byteLength: enc.length });
+    json.bufferViews.push({ buffer: 0, byteOffset: binOut.length, byteLength: enc.length });
     json.images[i] = { ...json.images[i], bufferView: json.bufferViews.length - 1, mimeType: 'image/png' };
-    binOut = Buffer.concat([bin, enc]);
+    binOut = Buffer.concat([binOut, enc]);
     // (the corrected image, the GPL source's preferred form: the bundle carries it, as the A220 wings' below)
     if (tf.repair && !FITS_ONLY) { const dir = path.join(CACHE, 'repair-source'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${asset.selector.replace('/', '-')}-${tf.image}.png`), enc); }
     log(`  ${asset.selector}: ${tf.image} corrected (${how} ${n} texels, ${(100 * n / (png.w * png.h)).toFixed(1)} %)`);
@@ -767,15 +766,21 @@ async function convertVariant(af, liveries, MO, report) {
 /* ---------------- credits ---------------- */
 const credits = new Map();
 function creditsFor(asset) {
-  const id = (asset.sourcePackages || []).join('+') || (asset.authoredGeometry ? 'authored' : 'unknown');
+  const photo = PAINT_CREDITS[asset.selector];
+  const packageId = (asset.sourcePackages || []).join('+') || (asset.authoredGeometry ? 'authored' : 'unknown');
+  const id = photo ? `${packageId}+${photo.id}` : packageId;
   if (credits.has(id)) return credits.get(id);
   const pk = (asset.sourcePackages || []).map(p => ({ id: p, ...handoff.sourcePackages[p] }));
-  const lic = [...new Set(pk.map(p => licenceOf(p.licenseEvidence)))];
+  const lic = [...new Set([...pk.map(p => licenceOf(p.licenseEvidence)), ...(photo ? [photo.licence] : [])])];
   const c = {
     id, licences: lic, authored: !!asset.authoredGeometry,
     sources: pk.map(p => ({ id: p.id, repo: p.repository && p.repository.full_name, url: p.repository && p.repository.html_url, rev: p.repository && p.repository.revision, ...PACKAGE_INFO[p.id], licence: licenceOf(p.licenseEvidence), evidence: p.licenseEvidence, notices: p.notices, source: p.correspondingSource })),
     copyright: pk.length ? `Adapted from ${pk.map(p => (PACKAGE_INFO[p.id] && PACKAGE_INFO[p.id].repo) || (p.repository ? p.repository.full_name : p.id)).join(', ')} (${lic.join(', ')}); converted by livesfo` : 'the SFO aircraft library'
   };
+  if (photo) {
+    c.sources.push(photo);
+    c.copyright += `; ${photo.repo}, ${photo.licence}, ${photo.url}`;
+  }
   credits.set(id, c);
   return c;
 }
@@ -838,7 +843,7 @@ if (NO_INDEX) {
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1) + '\n');
 // the page's index: what it needs to pick and load a model, and to credit it (textures and variants stay in the report)
 const lean = { ...report, variants: undefined, assets: Object.fromEntries(Object.entries(report.assets).map(([k, a]) => [k, { gltf: a.gltf, lite: a.lite, label: a.label, wire: a.wire, gpu: a.gpu, tris: a.tris, draws: a.draws, special: a.special || undefined, credits: a.credits,
-  livery: a.reverse ? a.livery : undefined, reverse: a.reverse ? { template: a.reverse.template, from: a.reverse.from, licence: a.reverse.licence } : undefined }])),
+  livery: a.reverse ? a.livery : undefined, requiredModel: a.requiredModel, reverse: a.reverse ? { template: a.reverse.template, from: a.reverse.from, licence: a.reverse.licence } : undefined }])),
   credits: Object.fromEntries(Object.entries(report.credits).map(([k, c]) => [k, { licences: c.licences, sources: c.sources.map(s => ({ id: s.id, repo: s.repo, url: s.url, rev: s.rev, licence: s.licence })) }])) };
 fs.writeFileSync(prevPath, JSON.stringify(lean) + '\n');
 const A = Object.values(report.assets), med = arr => { const s = [...arr].sort((p, q) => p - q); return s[Math.floor(s.length / 2)] || 0; };
