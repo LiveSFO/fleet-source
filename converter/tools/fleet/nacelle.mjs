@@ -11,7 +11,8 @@ export function paintWingtip(gltf, winglet) {
   paintMaterial(gltf, 'A330neo painted wingtip', winglet);
 }
 
-function paintMaterial(gltf, name, hex) {
+// (by name too, a pair's own: its atlas file's `solids`, LS-412)
+export function paintMaterial(gltf, name, hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
   const rgb = [1, 3, 5].map(i => {
     const s = parseInt(hex.slice(i, i + 2), 16) / 255;

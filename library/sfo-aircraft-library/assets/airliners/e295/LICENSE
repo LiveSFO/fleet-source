@@ -1,0 +1,28 @@
+Embraer E195-E2 · PW1900G: a 3D model
+Copyright (C) 2026 LiveFly.net
+
+This model is LiveFly.net's own work, built by the scripts below from Embraer’s published dimensions (E-Jets E2 Airport Planning Manual, APM 5824). It adapts no one else's model.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program: COPYING (version 2) and
+COPYING.GPL-3.0 (version 3), at the top of this repository.
+
+Its source, below library/sfo-aircraft-library/ here:
+- scripts/build_reference_jets.py
+- scripts/build_fleet_aircraft.py
+- scripts/rasterize_fleet_brand_art.mjs
+- assets/airliners/reference-jet-profiles.json
+- assets/airliners/fleet-build-config.json
+- assets/airliners/e295/lights.json
+- assets/airliners/e295/exports/porter.rig.json
+- assets/airliners/e295/exports/porter.validation.json
+- assets/airliners/preparation/brand-art/Porter Airlines Logo.svg
+- assets/airliners/preparation/brand-art/Porter Airlines Logo.asset.json
+
+The names and logos of airlines on it are trademarks of their owners; this licence doesn't cover them.

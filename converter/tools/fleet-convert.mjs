@@ -34,7 +34,7 @@ import { decodePNG, encodePNG, resize, stats } from './fleet/image.mjs';
 import { kitTransform, kitFit, applyKitFit, compressLeg, splitBelow, transformMesh, concat, weld, simplify, reorder, quantize, bounds, apply, capHoles } from './fleet/geometry.mjs';
 import vm from 'node:vm';
 import { matches, chainFor, motionOut, lightsOut, valueAt } from './fleet/rig.mjs';
-import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT, PAINT_CREDITS } from './fleet/config.mjs';
+import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, libraryAssets, EXTRA_EXPORTS, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ownModel, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT, PAINT_CREDITS } from './fleet/config.mjs';
 import { kitLookup, isFreighter } from './fleet/kit-lookup.mjs';
 import { fitInputKey, fitTableJSON, readFitTable } from './fleet/fit-table.mjs';
 import { isCargoDoorBacking, isCargoDoorShell, withoutCargoDoorShells } from './fleet/cargo-doors.mjs';
@@ -93,6 +93,10 @@ function put(dir, ext, buf, compress = true) {
 /* ---------------- the library's records ---------------- */
 const handoff = JSON.parse(fs.readFileSync(path.join(LIB, 'asset-handoff-manifest.json'), 'utf8'));
 const coverage = JSON.parse(fs.readFileSync(path.join(LIB, 'sfo-build-coverage.json'), 'utf8'));
+for (const { selector, type, airline } of EXTRA_EXPORTS) {
+  const [aircraft, livery] = selector.split('/');
+  coverage.combinations.push({ canonicalType: type, airline, asset: { aircraft, livery } });
+}
 // the kit's types (client/vendor/airliners, read only), for each airframe's twin: the crowd model a selection swaps it
 // for, found as the crowd finds it (the type's ICAO code → shared/aircraft-types.json → the kit key)
 function loadTwins() {
@@ -767,15 +771,17 @@ async function convertVariant(af, liveries, MO, report) {
 const credits = new Map();
 function creditsFor(asset) {
   const photo = PAINT_CREDITS[asset.selector];
-  const packageId = (asset.sourcePackages || []).join('+') || (asset.authoredGeometry ? 'authored' : 'unknown');
+  // (one of the project's own models adapts no package: its record is config.mjs OWN_MODELS, LS-452)
+  const own = ownModel(asset), packageId = (asset.sourcePackages || []).join('+') || (own ? own.id : asset.authoredGeometry ? 'authored' : 'unknown');
   const id = photo ? `${packageId}+${photo.id}` : packageId;
   if (credits.has(id)) return credits.get(id);
   const pk = (asset.sourcePackages || []).map(p => ({ id: p, ...handoff.sourcePackages[p] }));
-  const lic = [...new Set([...pk.map(p => licenceOf(p.licenseEvidence)), ...(photo ? [photo.licence] : [])])];
+  const lic = [...new Set([...(own ? [own.licence] : []), ...pk.map(p => licenceOf(p.licenseEvidence)), ...(photo ? [photo.licence] : [])])];
   const c = {
     id, licences: lic, authored: !!asset.authoredGeometry,
-    sources: pk.map(p => ({ id: p.id, repo: p.repository && p.repository.full_name, url: p.repository && p.repository.html_url, rev: p.repository && p.repository.revision, ...PACKAGE_INFO[p.id], licence: licenceOf(p.licenseEvidence), evidence: p.licenseEvidence, notices: p.notices, source: p.correspondingSource })),
-    copyright: pk.length ? `Adapted from ${pk.map(p => (PACKAGE_INFO[p.id] && PACKAGE_INFO[p.id].repo) || (p.repository ? p.repository.full_name : p.id)).join(', ')} (${lic.join(', ')}); converted by livesfo` : 'the SFO aircraft library'
+    sources: own ? [{ id: own.id, own: true, repo: own.repo, url: own.url, licence: own.licence, evidence: own.evidence, source: own.source[0] }] : pk.map(p => ({ id: p.id, repo: p.repository && p.repository.full_name, url: p.repository && p.repository.html_url, rev: p.repository && p.repository.revision, ...PACKAGE_INFO[p.id], licence: licenceOf(p.licenseEvidence), evidence: p.licenseEvidence, notices: p.notices, source: p.correspondingSource })),
+    copyright: pk.length ? `Adapted from ${pk.map(p => (PACKAGE_INFO[p.id] && PACKAGE_INFO[p.id].repo) || (p.repository ? p.repository.full_name : p.id)).join(', ')} (${lic.join(', ')}); converted by livesfo`
+      : own ? `Copyright (C) ${own.year} ${own.repo} (${own.licence}); converted by livesfo` : 'the SFO aircraft library'
   };
   if (photo) {
     c.sources.push(photo);
@@ -799,7 +805,7 @@ const prevPath = path.join(ROOT, 'shared/fleet.json'), prevReport = path.join(OU
 const prev = !FITS_ONLY && fs.existsSync(prevReport) ? JSON.parse(fs.readFileSync(prevReport, 'utf8')) : null;
 for (const af of ONLY) {
   if (EXCLUDE_AIRFRAMES.has(af)) { log(`${af}: excluded (licence)`); continue; }
-  const assets = handoff.assets.filter(a => a.selector.split('/')[0] === af && convertibleSelector(a.selector) && (!ONLY_LIVERY || ONLY_LIVERY.has(a.selector.split('/')[1])));
+  const assets = libraryAssets(handoff).filter(a => a.selector.split('/')[0] === af && convertibleSelector(a.selector) && (!ONLY_LIVERY || ONLY_LIVERY.has(a.selector.split('/')[1])));
   if (!assets.length) { log(`${af}: nothing to convert`); continue; }
   log(`${af}: ${assets.length} liveries`);
   const loaded = assets.map(loadLivery);
@@ -820,7 +826,7 @@ for (const c of coverage.combinations) {
   const a = c.asset; if (!a) continue;
   const key = `${a.aircraft}-${a.livery}`, iata = String(c.id).split('/')[0];
   if (!report.assets[key] || report.assets[key].special || c.specialLivery) continue;
-  const al = IATA_ICAO[iata]; if (!al) continue;
+  const al = c.airline || IATA_ICAO[iata]; if (!al) continue;
   (report.types[c.canonicalType] ||= {})[al] = key;
 }
 // our crowd's liveries on the library's airframes (tools/fleet/reverse.mjs, `reverse`): kept while their template's model
@@ -844,7 +850,7 @@ fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1) 
 // the page's index: what it needs to pick and load a model, and to credit it (textures and variants stay in the report)
 const lean = { ...report, variants: undefined, assets: Object.fromEntries(Object.entries(report.assets).map(([k, a]) => [k, { gltf: a.gltf, lite: a.lite, label: a.label, wire: a.wire, gpu: a.gpu, tris: a.tris, draws: a.draws, special: a.special || undefined, credits: a.credits,
   livery: a.reverse ? a.livery : undefined, requiredModel: a.requiredModel, reverse: a.reverse ? { template: a.reverse.template, from: a.reverse.from, licence: a.reverse.licence } : undefined }])),
-  credits: Object.fromEntries(Object.entries(report.credits).map(([k, c]) => [k, { licences: c.licences, sources: c.sources.map(s => ({ id: s.id, repo: s.repo, url: s.url, rev: s.rev, licence: s.licence })) }])) };
+  credits: Object.fromEntries(Object.entries(report.credits).map(([k, c]) => [k, { licences: c.licences, sources: c.sources.map(s => ({ id: s.id, own: s.own, repo: s.repo, url: s.url, rev: s.rev, licence: s.licence })) }])) };
 fs.writeFileSync(prevPath, JSON.stringify(lean) + '\n');
 const A = Object.values(report.assets), med = arr => { const s = [...arr].sort((p, q) => p - q); return s[Math.floor(s.length / 2)] || 0; };
 log(`\n${A.length} assets, ${report.variants.length} variants in ${((Date.now() - t0) / 1000).toFixed(0)} s. Median wire ${(med(A.map(a => a.wire)) / 1e6).toFixed(2)} MB, GPU ${(med(A.map(a => a.gpu)) / 1e6).toFixed(1)} MB; max wire ${(Math.max(...A.map(a => a.wire)) / 1e6).toFixed(2)} MB, GPU ${(Math.max(...A.map(a => a.gpu)) / 1e6).toFixed(1)} MB`);

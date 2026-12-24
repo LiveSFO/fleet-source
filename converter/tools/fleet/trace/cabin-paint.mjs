@@ -2,8 +2,9 @@
 // surface for library meshes that already have their own cabin panes.
 import { typeOf, fusOf } from './kitgeo.mjs';
 
-export function barrel(source, out, kit) {
-  const { w, h, data } = out, T = typeOf(kit), F = fusOf(kit), C = T.cabin;
+// (cabinOf: the doors, exits and gaps in the window row of an airline whose aircraft have others than the kit's type, LS-412)
+export function barrel(source, out, kit, cabinOf) {
+  const { w, h, data } = out, T = typeOf(kit), F = fusOf(kit), C = { ...T.cabin, ...cabinOf };
   const W = C.win, px = T.L / w, point = [0, 0, 0];
   const rgb = (u, v) => {
     const i = 4 * (Math.floor(v * source.h / 512) * source.w + Math.floor(u * source.w / 2048));
@@ -44,15 +45,15 @@ export function barrel(source, out, kit) {
   function cabin({ trim = () => seam, rim = false, doors = true } = {}) {
     const on = (side, right) => !side || side === 'both' || (side === 'right') === right;
     if (doors) for (const right of [false, true]) {
-      for (const [z, width, height, side, sill = C.sill ?? T.fus.floor] of C.doors) {
+      for (const [z, width, height, side, sill = C.sill ?? T.fus.floor, only] of C.doors) {   // (only: no handle, and its window that share of the width aft of its middle, LS-412)
         if (!on(side, right)) continue;
         const s = z + width / 2, ink = trim(s, right);
         panel(s, sill + height / 2, width, height, 0.1, ink, 0.032, right);
-        panel(s - width * 0.19, sill + height * 0.52, 0.125, 0.038, 0.016, ink, 0, right);
-        panel(s + width * 0.16, W.y, 0.09, 0.105, 0.042, glass, 0, right);
+        if (only === undefined) panel(s - width * 0.19, sill + height * 0.52, 0.125, 0.038, 0.016, ink, 0, right);
+        panel(s + width * (only ?? 0.16), W.y, 0.09, 0.105, 0.042, glass, 0, right);
       }
-      for (const [z, width, height] of C.exits || []) {
-        panel(z + width/2, W.y + height*0.12, width, height, 0.08, trim(z, right), 0.028, right);
+      for (const [z, width, height, cy = W.y + height*0.12] of C.exits || []) {
+        panel(z + width/2, cy, width, height, 0.08, trim(z, right), 0.028, right);
       }
     }
     const bare = { w, h, data: data.slice() };

@@ -19,10 +19,23 @@ export const EXCLUDE_AIRFRAMES = new Set(['be20', 'be9l']);
  * Liveries left out of the manifest (the kit's stylised livery shows instead):
  *  - Frontier: every Frontier export carries an animal tail, and the library's own records call its tail art
  *    AI-generated look-alikes of the real motifs (the user's rule: avoid them);
- *  - legacy exports outside the SFO coverage (Ryanair, United's Continental-globe 737-800).
+ *  - United's legacy Continental-globe 737-800.
  */
-export const SKIP_LIVERY = [/^frontier/, /^ryanair$/];
-export const SKIP_SELECTOR = new Set(['b738/united', 'b738/ryanair']);
+export const SKIP_LIVERY = [/^frontier/];
+export const SKIP_SELECTOR = new Set(['b738/united']);
+
+// Library exports outside the SFO handoff. Keep the archive and both its
+// manifests untouched. The sync, source and conversion paths share this pin.
+export const EXTRA_EXPORTS = [{
+  selector: 'b738/ryanair', type: 'B738', airline: 'RYR',
+  glb: 'b738/exports/ryanair.glb', rig: 'b738/exports/ryanair.rig.json',
+  lights: 'b738/lights.json', sourcePackages: ['b738'],
+  sha256: '3cf3527d33fbe16f338d147a699df330dd976bee296df4cccc6156686be003e7'
+}];
+
+export function libraryAssets(handoff) {
+  return [...handoff.assets, ...EXTRA_EXPORTS.filter(e => !handoff.assets.some(a => a.selector === e.selector))];
+}
 
 export function convertibleSelector(selector) {
   const [airframe, livery] = selector.split('/');
@@ -195,6 +208,7 @@ export const GEAR_PAINT = {
  */
 export const TEX_FIX = {
   'e75l/alaska': { image: 'authored-color-0', lift: { lo: 200, hi: 244, from: 228, to: 250, sat: 14 } },
+  'b738/ryanair': { image: 'RYR', repair: 'repairRyanair737' },
   'b752/delta': { image: 'DAL4', repair: 'repairDelta757Decal' },
   'b77w/air-china': [
     { image: 'authored-color-3', repair: 'repairAirChina777Body' },
@@ -274,7 +288,7 @@ export const LICENCE_NAMES = {
  * GPL-3.0, its one compatible GPL (creativecommons.org/compatiblelicenses). `--or-later` in reverse.mjs takes the
  * library's records instead.
  */
-export const GPL_VERSIONS = { 'FGMEMBERS/A350XWB': [2, 3], 'dogsaysmoo/767-300': [2, 3], 'FGMEMBERS/CRJ700-family': [2, 3] };
+export const GPL_VERSIONS = { 'FGMEMBERS/A350XWB': [2, 3], 'dogsaysmoo/767-300': [2, 3], 'FGMEMBERS/CRJ700-family': [2, 3], 'LiveFly.net': [2, 3] };   // (the last: OWN_MODELS, our own grant)
 /** @param {string} repo @param {string} [recorded] the library's record (gpl-2.0-or-later, gpl-3.0) @param {boolean} [orLater] */
 export function gplVersions(repo, recorded = '', orLater = false) {
   if (GPL_VERSIONS[repo]) return GPL_VERSIONS[repo];
@@ -290,3 +304,28 @@ export const PACKAGE_INFO = {
   b738: { repo: 'YV3399/737-800YV', url: 'https://github.com/YV3399/737-800YV', rev: '9d967d89dd2ee0ae1bf01d00c49839a574aa9da5' },
   'preparation/E-jet-family': { rev: 'tree 45be9f83c479c5df6a03b117513aae740ffe9cc3' }
 };
+
+/**
+ * The project's own models. The library's scripts build them from measured stations and adapt no one's files, so its
+ * handoff manifest names no source package for them (`authoredGeometry`) and no licence. The library's zip is pinned and
+ * read only: the record the other models have there is this one (LS-452). LiveFly.net is the author; the licence is the
+ * others' (D-495), and "or later" is our own grant.
+ * By airframe. `source`: what the model is made from, below the library's folder, its own script first. The GPL source
+ * release carries each file and the model's own notice (bundle-min.mjs, which stops where a file is missing); a
+ * converted file's credits name the first.
+ */
+export const OWN_MODELS = {
+  e295: {
+    id: 'livefly/e195-e2', repo: 'LiveFly.net', url: 'https://github.com/LiveSFO/fleet-source', licence: 'gpl-2.0-or-later', year: 2026,
+    evidence: 'GNU General Public License, version 2 or (at your option) any later version: the author’s own grant',
+    basis: 'Embraer’s published dimensions (E-Jets E2 Airport Planning Manual, APM 5824)',
+    source: [
+      'scripts/build_reference_jets.py', 'scripts/build_fleet_aircraft.py', 'scripts/rasterize_fleet_brand_art.mjs',
+      'assets/airliners/reference-jet-profiles.json', 'assets/airliners/fleet-build-config.json',
+      'assets/airliners/e295/lights.json', 'assets/airliners/e295/exports/porter.rig.json', 'assets/airliners/e295/exports/porter.validation.json',
+      'assets/airliners/preparation/brand-art/Porter Airlines Logo.svg', 'assets/airliners/preparation/brand-art/Porter Airlines Logo.asset.json'
+    ]
+  }
+};
+/** the project's own model an asset of the library is, else null @param {{selector: string, sourcePackages?: string[], authoredGeometry?: boolean}} asset */
+export const ownModel = asset => (asset.authoredGeometry && !(asset.sourcePackages || []).length && OWN_MODELS[asset.selector.split('/')[0]]) || null;

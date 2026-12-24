@@ -126,3 +126,36 @@ export function repairAirChina777Fin(image) {
   return cleaned + [0, 756].reduce((n, y) =>
     n + paintMark(image, airChina777.phoenix, 1474, 750 + y, [213, 17, 39]), 0);
 }
+
+// LS-411 (its review). The library's Ryanair 737-800 paint (b738/ryanair, its 2048² sheet "RYR") against two photographs
+// of the real fin, one a side (EI-IJS and EI-EBZ by kitmasterbloke, Commons, CC BY 4.0; measured, not copied): the harp
+// stands 0.55 m too high on the fin, a tenth too small, and leans 16 degrees back, its wing short of the rudder's
+// trailing edge. The sheet's own harp is moved to where both photographs have it: MAP is the affine map, fitted to the two
+// together, that lays it on theirs (three texels of 170 out at worst). The right side's harp is the left one's mirrored
+// about x = 2067 and three texels lower; the fin's two islands mirror about 2059.5. And the lower blades of the winglets
+// (the split scimitars' and the MAX's), yellow on the aircraft (G-RUKE, the same photographer), lie on a blank part of the
+// sheet, so they drew white: their four islands take the line's yellow. And the right side's Irish flag: the sheet has
+// green first on both sides, but there the aircraft wears it with orange at the letters and green ahead (EI-EBZ; EI-IJK by
+// Oscaracton, CC BY 4.0), so its columns change places.
+const RYANAIR = { navy: [27, 45, 93], gold: [219, 163, 35], harp: [98, 1735, 262, 1955], MAP: [1.233, 0.283, -551, -0.293, 0.874, 302.7], to: [50, 1770, 280, 1995],
+  blades: [[540, 1443, 662, 1598], [1493, 1426, 1621, 1578], [1355, 1548, 1491, 1715], [634, 1546, 769, 1711]], flag: [602, 63, 625, 78] };   // [x0, y0, x1, y1]
+export function repairRyanair737({ w, h, data }) {
+  if (w !== 2048 || h !== 2048) throw new Error('Ryanair 737-800 paint expects its 2048 × 2048 source atlas');
+  const ch = data.length / (w * h), src = data.slice(), { navy, gold, harp, MAP: [a, b, e, c, d, f], to, blades, flag } = RYANAIR, det = a * d - b * c;
+  const put = (x, y, col, t) => { const k = ch * (y * w + x); for (let i = 0; i < 3; i++) data[k + i] = Math.round(data[k + i] + (col[i] - data[k + i]) * t); };
+  // how much of a texel of the left side's harp is yellow, and between texels
+  const part = (x, y) => { const k = ch * (y * w + x); return x < harp[0] || x > harp[2] || y < harp[1] || y > harp[3] || src[k + 2] > 110 ? 0 : Math.max(0, Math.min(1, (src[k] - navy[0]) / (gold[0] - navy[0]))); };
+  const between = (x, y) => { const i = Math.floor(x - 0.5), j = Math.floor(y - 0.5), u = x - 0.5 - i, v = y - 0.5 - j; return (part(i, j) * (1 - u) + part(i + 1, j) * u) * (1 - v) + (part(i, j + 1) * (1 - u) + part(i + 1, j + 1) * u) * v; };
+  let changed = 0;
+  for (const right of [false, true]) {
+    for (let y = harp[1]; y <= harp[3]; y++) for (let x = harp[0]; x <= harp[2]; x++) if (part(x, y) > 0) { put(right ? 2067 - x : x, right ? y + 3 : y, navy, 1); changed++; }
+    for (let y = to[1]; y < to[3]; y++) for (let x = to[0]; x < to[2]; x++) {
+      let n = 0;
+      for (const dx of [1, 3, 5, 7]) for (const dy of [1, 3, 5, 7]) { const X = x + dx / 8 - e, Y = y + dy / 8 - f; n += between((d * X - b * Y) / det, (a * Y - c * X) / det); }
+      if (n > 0) { put(right ? 2059 - x : x, y, gold, n / 16); changed++; }
+    }
+  }
+  for (const [x0, y0, x1, y1] of blades) for (let y = y0 - 3; y <= y1 + 3; y++) for (let x = x0 - 3; x <= x1 + 3; x++) { put(x, y, gold, 1); changed++; }
+  for (let y = flag[1]; y <= flag[3]; y++) for (let x = flag[0]; x <= flag[2]; x++) { const k = ch * (y * w + flag[0] + flag[2] - x); put(x, y, [src[k], src[k + 1], src[k + 2]], 1); changed++; }
+  return changed;
+}
