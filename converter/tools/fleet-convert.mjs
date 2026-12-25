@@ -38,6 +38,7 @@ import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, libraryAssets, EXTRA_EXP
 import { kitLookup, isFreighter } from './fleet/kit-lookup.mjs';
 import { fitInputKey, fitTableJSON, readFitTable } from './fleet/fit-table.mjs';
 import { isCargoDoorBacking, isCargoDoorShell, withoutCargoDoorShells } from './fleet/cargo-doors.mjs';
+import { completeControls, finDecal } from './fleet/flight-controls.mjs';
 import { repairA220WingPaint } from './fleet/wing-paint.mjs';
 import * as DECAL_PAINT from './fleet/decal-paint.mjs';
 
@@ -153,10 +154,12 @@ function loadLivery(asset) {
     if (!n) throw new Error(`${asset.selector}: MAT_FIX matched no material`);
   }
   // an image's paint corrected (config.mjs TEX_FIX): the corrected PNG appended to the buffer, the image pointed at it
-  let binOut = bin, wingPaintImage = -1;
+  let binOut = bin, wingPaintImage = -1, originalWing = null;
   for (const tf of [TEX_FIX[asset.selector]].flat().filter(Boolean)) {
     const i = (json.images || []).findIndex(x => x.name === tf.image);
     if (i < 0) throw new Error(`${asset.selector}: TEX_FIX image ${tf.image} not found`);
+    // The fin shares the original sheet with LS-222's wing copy.
+    if (WING_ATLAS_FIX[asset.selector]?.image === tf.image) originalWing = imageBytes(json, binOut, i);
     const png = decodePNG(imageBytes(json, binOut, i)), ch = png.data.length / (png.w * png.h);
     let n = 0, how = '';
     if (tf.lift) {
@@ -186,7 +189,7 @@ function loadLivery(asset) {
   if (wingAtlas) {
     const i = json.images.findIndex(im => im.name === wingAtlas.image);
     if (i < 0) throw new Error(`${asset.selector}: wing atlas ${wingAtlas.image} not found`);
-    const png = decodePNG(imageBytes(json, binOut, i));
+    const png = decodePNG(originalWing || imageBytes(json, binOut, i));
     repairA220WingPaint(png);
     const enc = encodePNG(png);
     // The vertical stabilizer shares these UVs. Give the wing and its moving parts their own copy of the atlas.
@@ -225,6 +228,9 @@ function loadLivery(asset) {
 /** the geometry's identity, materials aside: liveries with equal signatures share one geometry buffer */
 function geoSignature(L) {
   const h = crypto.createHash('sha1'), { json, bin } = L;
+  // A separate wing sheet needs its own group. Sharing that split with Delta
+  // would cost it and its reverse bakes a draw even on a single sheet.
+  if (L.wingPaintImage >= 0) h.update('separate-wing');
   const bytes = ai => { const a = json.accessors[ai], bv = json.bufferViews[a.bufferView], o = (bv.byteOffset || 0) + (a.byteOffset || 0); const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type] * a.count * ({ 5126: 4, 5125: 4, 5123: 2 }[a.componentType] || 1); return bin.subarray(o, o + n); };
   for (const n of json.nodes) { if (n.mesh === undefined) continue; h.update(n.name); for (const p of json.meshes[n.mesh].primitives) { for (const k of Object.keys(p.attributes).sort()) h.update(bytes(p.attributes[k])); h.update(bytes(p.indices)); } }
   return h.digest('hex').slice(0, 12);
@@ -340,6 +346,10 @@ function surfaceOf(m) {
   return { area, uvArea };
 }
 
+function readPrimitives(json, bin, prims) {
+  return prims.map((p, j) => ({ j, mat: p.material, mesh: { pos: accessor(json, bin, p.attributes.POSITION), nrm: accessor(json, bin, p.attributes.NORMAL), uv: p.attributes.TEXCOORD_0 !== undefined ? accessor(json, bin, p.attributes.TEXCOORD_0) : null, idx: Uint32Array.from(accessor(json, bin, p.indices)) } }));
+}
+
 /* ---------------- one variant ---------------- */
 async function convertVariant(af, liveries, MO, report) {
   const ref = liveries[0], { json, bin, rig } = ref;
@@ -361,7 +371,7 @@ async function convertVariant(af, liveries, MO, report) {
     const all = []; motions.forEach((m, i) => { if (matches(m, x)) all.push(i); });
     const mi = chainFor(motions, all, x);   // FlightGear's nesting, outermost first; a motion listed twice, once
     const internal = x.sourcePartId !== undefined && internalIds.size ? internalIds.has(x.sourcePartId) : internalNames.has(x.sourceName || n.name);
-    parts.push({ node: n, mi, internal, prims: prims.map((p, j) => ({ j, mat: p.material, mesh: { pos: accessor(json, bin, p.attributes.POSITION), nrm: accessor(json, bin, p.attributes.NORMAL), uv: p.attributes.TEXCOORD_0 !== undefined ? accessor(json, bin, p.attributes.TEXCOORD_0) : null, idx: Uint32Array.from(accessor(json, bin, p.indices)) } })) });
+    parts.push({ node: n, mi, internal, prims: readPrimitives(json, bin, prims) });
   }
   // ---- the gear in flat paint (config.mjs GEAR_PAINT): a gear part's primitive whose UVs lie mostly outside an image
   // the airframe's other parts use, by kind from its name (part index:primitive → kind index)
@@ -402,6 +412,22 @@ async function convertVariant(af, liveries, MO, report) {
     const row = writtenFits.airframes[af] ??= { twin: twinKey, variants: {}, liveries: {} };
     row.variants[inputKey] = fit?.record ?? null;
     for (const L of liveries) row.liveries[L.livery] = inputKey;
+  }
+  // Keep the fit keyed to the library geometry. The added parts are
+  // static and outside the landing gear, so no stance or light moves.
+  completeControls(af, parts, file => {
+    const { json, bin } = readGLB(fs.readFileSync(path.join(LIB, file)));
+    return json.nodes.filter(n => n.mesh !== undefined).map(node => ({
+      node, prims: readPrimitives(json, bin, json.meshes[node.mesh].primitives)
+    }));
+  });
+  if (ref.asset.selector === 'a223/air-canada') {
+    // C-GJYE and C-GNAM. Centre 0.19 H ahead of the aft root and 0.34 H
+    // above it. Outer diameter 0.47 H, H = 6.32 m in this frame.
+    const skin = parts.filter(p => ['vstab','rudder'].includes(p.node.name)).map(p => p.prims[0].mesh);
+    const decals = parts.flatMap(p => p.prims).filter(pr => json.materials[pr.mat].name?.includes('air-canada-fin-roundel'));
+    if (decals.length !== 2) throw new Error('a223: missing Air Canada roundel');
+    for (const pr of decals) pr.mesh = finDecal(skin, Math.sign(pr.mesh.pos[2]), { x:15.85, y:1.69, size:2.97 });
   }
   if (FITS_ONLY) return;
   const entryOf = new Map(entries.map((e, k) => [`${e.pi}:${e.qi}`, k]));
@@ -652,7 +678,7 @@ async function convertVariant(af, liveries, MO, report) {
       const s = imageStats(lj, L.bin, i, L.imgHash[i]);
       if (s.flat) { tex.set(i, { flat: s.color, name: lj.images[i].name }); continue; }
       const codec = r.mask || (!r.paint && s.busy >= TEX.busyEtc1s) ? 'etc1s' : 'auto';   // (auto: budgeted as UASTC, decided when encoded)
-      const cap = (i === L.wingPaintImage && WING_ATLAS_FIX[L.asset.selector]?.maxSize) ||
+      const cap = TEX.imageCaps[L.asset.selector]?.[lj.images[i].name] || (i === L.wingPaintImage && WING_ATLAS_FIX[L.asset.selector]?.maxSize) ||
         (r.mask ? TEX.maskCap : r.paint ? TEX.paintCap : TEX.otherCap);
       let w = Math.min(cap, pot(s.w)), h = Math.min(cap, pot(s.h));
       if (s.w / s.h !== w / h) { const ar = s.w / s.h; if (ar > 1) h = Math.max(4, pot(w / ar)); else w = Math.max(4, pot(h * ar)); }

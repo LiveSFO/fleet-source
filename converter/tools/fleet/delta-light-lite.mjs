@@ -6,12 +6,6 @@ update({
       "Delta_surface"
     ]
   ],
-  "a223-delta": [
-    [
-      12,
-      "delta_surface"
-    ]
-  ],
   "b752-delta": [
     [
       7,

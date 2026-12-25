@@ -8,7 +8,7 @@ One is our own: the Embraer E195-E2 · PW1900G, by LiveFly.net, under the same l
 corresponding source.
 
 It covers the converted files livesfo serves under `/m/`, as listed in its index generated
-2026-11-16T08:00:02.525Z: 200 liveries of 37 airframes. [SERVED.json](SERVED.json) names every served file
+2026-11-16T08:00:02.525Z: 204 liveries of 37 airframes. [SERVED.json](SERVED.json) names every served file
 with its SHA-256. Its `production` record covers the deployed /m/ inventory, including
 compressed copies, photo-traced crowd texture paths and older files retained at their existing URLs. The
 `indexed` list is what the current fleet and bake indexes name, including compressed copies. The
@@ -16,8 +16,8 @@ compressed copies, photo-traced crowd texture paths and older files retained at 
 older files still served at their existing URLs, under the earlier release whose SERVED.json records each with
 that hash; that release holds the source of the converted ones.
 
-**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (62 MB) and the redrawn paint of livesfo's liveries on the library's airframes (166 MB). The release
-[`index-2026-12-24`](../../releases/tag/index-2026-12-24) holds the whole of it as one zip, paint maps included.
+**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (61 MB) and the redrawn paint of livesfo's liveries on the library's airframes (171 MB). The release
+[`index-2026-12-25`](../../releases/tag/index-2026-12-25) holds the whole of it as one zip, paint maps included.
 
 ## How the served files are made
 
@@ -65,10 +65,9 @@ that hash; that release holds the source of the converted ones.
 3. **livesfo's converter** (`converter/`, GPL-2.0-or-later) includes `tools/fleet-convert.mjs` and the local
    modules it imports. It turns each library export into meshopt-compressed geometry, KTX2 textures and a glTF
    with the rig and lights in `extras.livesfo`. `converter/fits.json` holds the recorded fit values.
-   A model SERVED.json gives a `converter` (a223-delta: index-2026-11-21) is still served
-   as an earlier release's converter built it: that converter, with its fit table, is in this repository's history
-   under that release's tag and in its release zip. This one builds the model otherwise. The redrawn liveries whose
-   `template` it is share its files.
+   The Airbus A220-300's exports lack 6 parts (`rudder`, `elevatorL`, `elevatorR`, `aileronL`, `aileronR`, `winglts`).
+   The converter takes them from the Airbus A220-100's export, `a221/exports/delta.glb`, and fits them (`CONTROL_DONOR` in
+   `tools/fleet/config.mjs`): that export is a source of every Airbus A220-300 here.
    Beside it, `tools/fleet/recolor.mjs` and `tools/fleet/bake-recolor.json`: the palette swap livesfo's bake tool
    applies to the liveries named there (below, 4).
    Also beside it, in `converter/tools/fleet/` with the modules they import: the steps after the converter (or
@@ -102,8 +101,9 @@ that hash; that release holds the source of the converted ones.
    - `bake-mend`: bakes where something stood past the library's skin and lay on the body as if it were paint.
      `bake-mend.mjs`'s `mendBake(image, key)` draws it over: on the 737 MAXes the wheel bay's end, a grey box above
      the wing (`BAY_BOX`), from the skin beside it; on Air China's 777-300ER, under the tail, each side's fault from the
-     other side (`MIRROR`). The images in `bakes/` are as it left them; their M and S are those images resized with
-     `image.mjs`'s `resize`.
+     other side (`MIRROR`); on Breeze's A220-300 the tail cone's opening and the stabilizers' roots, white there, in the
+     body's navy, and the pale stripe's edges led on to the keel and up to the fin's foot (`mendBreeze`). The images
+     in `bakes/` are as it left them; their M and S are those images resized with `image.mjs`'s `resize`.
    - `uv`: a redrawn livery whose template's fuselage texture overlaps between the doors. Its file in
      `trace/atlas/` moves those texture coordinates to new columns in the full glTF's geometry (`fitUV`); the
      redrawn images in `reverse/` already use the new layout. (Its `restore`, which drew them, also reads livesfo's
@@ -116,7 +116,9 @@ that hash; that release holds the source of the converted ones.
      `splitPylon(glTF, geometry, meshopt)` (`meshopt` from the converter's `tools/fleet/gltf.mjs`) moves each
      pylon (a connected piece with a corner more than 2 m from its engine's spin axis) to a mesh and node of its own, in
      white. It re-encodes the two index lists onto the end of a copy of the template's geometry file, the vertex data
-     shared, and that copy is the model's own geometry (`g/`), for the full and the lite glTF.
+     shared, and that copy is the model's own geometry (`g/`), for the full and the lite glTF. With
+     `SPLITS[type and airline]` as its fourth argument it does the same for another part, such as the front edge of a fin
+     that shares a mesh and a colour with the exhaust nozzles.
    - `plain-parts`: parts the template paints one plain colour, exactly over faces the livery paints: on the
      747-8F, a cargo door and the inner sides of the gear doors. `plainparts.mjs`'s `dropPlainParts(glTF, geometry,
      meshopt, PLAIN_PARTS[template])` leaves them out: the doors' meshes and nodes, and the cargo door's faces from their
@@ -198,7 +200,7 @@ that hash; that release holds the source of the converted ones.
 - LiveFly.net's own model, the Embraer E195-E2 · PW1900G (`e295-porter`, `e295-klm-rb`): GPL-2.0-or-later
   ([its notice](library/sfo-aircraft-library/assets/airliners/e295/LICENSE)).
 - livesfo's liveries written onto the library's airframes (`reverse/`): the same terms as the airframe they're on. Those
-  drawn from photos (b763f-ups-rb, a359-sas-rb, a21n-fft-rb, a20n-fft-rb, a320-fft-rb, a321-fft-rb, a20n-voi-rb, a21n-voi-rb, a320-voi-rb, a339-ity-rb, a35k-qtr-rb, b77w-ces-rb, b77w-csn-rb, a339-dal-rb, a223-jbu-rb, b789-current-ely-rb, b77w-aal-rb, b788-aal-rb, a359-aic-rb, e75l-aca-rb, b789-current-aal-rb, b772-aal-rb, b738-scx-rb, b739-scx-rb, a320-aay-rb, a319-aay-rb, a21n-nks-rb, a20n-nks-rb, b738-vxp-rb, a333-dal-rb, a320-ezy-rb, a20n-baw-rb, a20n-ezy-rb, a320-baw-rb, a319-ezy-rb, a319-baw-rb, a21n-ezy-rb, a21n-baw-rb, a321-baw-rb, a339-vir-rb, b789-current-baw-rb, a35k-baw-rb, b738-jal-rb, a21n-ana-rb, a20n-ana-rb, a321-ana-rb, a359-jal-rb, b763-jal-rb, b78x-ana-rb, b738-ana-rb, b788-ana-rb, b788-jal-rb, b38m-aca-rb, b38m-rou-rb, b38m-wja-rb, b77w-aca-rb, b737-wja-rb, b738-wja-rb, a321-rou-rb, b789-current-aca-rb, a21n-klm-rb, a333-klm-rb, e75l-klm-rb, b738-klm-rb, b77w-klm-rb, b772-ana-rb, b763-ana-rb, a35k-vir-rb, a359-dal-rb, b77f-cao-rb, b748f-nca-rb, b77f-afr-rb, e295-klm-rb, a21n-wzz-rb, a321-wzz-rb, a20n-wzz-rb, a320-wzz-rb) adapt photos whose licences
+  drawn from photos (b763f-ups-rb, a359-sas-rb, a21n-fft-rb, a20n-fft-rb, a320-fft-rb, a321-fft-rb, a20n-voi-rb, a21n-voi-rb, a320-voi-rb, a339-ity-rb, a35k-qtr-rb, b77w-ces-rb, b77w-csn-rb, a339-dal-rb, a223-jbu-rb, b789-current-ely-rb, b77w-aal-rb, b788-aal-rb, a359-aic-rb, e75l-aca-rb, b789-current-aal-rb, b772-aal-rb, b738-scx-rb, b739-scx-rb, a320-aay-rb, a319-aay-rb, a21n-nks-rb, a20n-nks-rb, b738-vxp-rb, a333-dal-rb, a320-ezy-rb, a20n-baw-rb, a20n-ezy-rb, a320-baw-rb, a319-ezy-rb, a319-baw-rb, a21n-ezy-rb, a21n-baw-rb, a321-baw-rb, a339-vir-rb, b789-current-baw-rb, a35k-baw-rb, b738-jal-rb, a21n-ana-rb, a20n-ana-rb, a321-ana-rb, a359-jal-rb, b763-jal-rb, b78x-ana-rb, b738-ana-rb, b788-ana-rb, b788-jal-rb, b38m-aca-rb, b38m-rou-rb, b38m-wja-rb, b77w-aca-rb, b737-wja-rb, b738-wja-rb, a321-rou-rb, b789-current-aca-rb, a21n-klm-rb, a333-klm-rb, e75l-klm-rb, b738-klm-rb, b77w-klm-rb, b772-ana-rb, b763-ana-rb, a35k-vir-rb, a359-dal-rb, b77f-cao-rb, b748f-nca-rb, b77f-afr-rb, e295-klm-rb, a21n-wzz-rb, a321-wzz-rb, a20n-wzz-rb, a320-wzz-rb, b738-qfa-rb, a21n-qfa-rb, a388-qfa-rb, a333-qfa-rb) adapt photos whose licences
   (CC BY 2.0, CC BY 4.0, CC0, public domain) allow that, CC BY with credit: each photo, its author and licence are in SERVED.json.
 - livesfo's converter: GPL-2.0-or-later ([converter/LICENSE](converter/LICENSE)). Version 3's text is in
   [COPYING.GPL-3.0](COPYING.GPL-3.0), for the parts that allow later versions.

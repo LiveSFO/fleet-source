@@ -8,11 +8,18 @@
 // the template's geometry file, the vertex data shared, a node beside the shell's in the pylon's own colour. The copy is
 // the model's own geometry file, fetched with the model (on a selection, or at Ultra near the camera).
 /**
+ * And by pair, other parts that come apart the same way, for a colour of their own. The library's 737-800 has the front edge of
+ * its fin and dorsal in one mesh and one brown with the exhaust nozzles, a dark line down Qantas's tail, where VH-XZD's is white
+ * and bare metal (LS-413, main's review)
+ * @type {Record<string, { material: string, name: string, colour: number[], r: number }>}
+ */
+export const SPLITS = { 'B738|QFA': { material: 'ac3dmat14.008_', name: 'fin edge', colour: [0.604, 0.624, 0.651, 1], r: 3 } };
+/**
  * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
  * @returns {{ bin: Buffer, shell: number, pylon: number } | null} the new geometry file and the triangles each way; null
  *   where the model has no such shell
  */
-export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle', colour = [0.89, 0.9, 0.89, 1], r = 2.0 } = {}) {
+export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle', name = 'Trent 7000 pylon', colour = [0.89, 0.9, 0.89, 1], r = 2.0 } = {}) {
   const L = g.extras && g.extras.livesfo, spins = ((L && L.motions) || []).filter(m => m.t === 's' && m.p && Math.abs(m.p[0]) > 1.5).map(m => m.p);
   const nodeI = g.nodes.findIndex(n => 'mesh' in n && !(n.extras && n.extras.m) && (g.materials[g.meshes[n.mesh].primitives[0].material] || {}).name === material);
   if (nodeI < 0 || !spins.length) return null;
@@ -48,7 +55,7 @@ export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle'
   const shellA = view(shell), pylonA = view(pylon);
   g.buffers[0].byteLength = size; fb.byteLength = fsize;
   prim.indices = shellA;
-  const m = JSON.parse(JSON.stringify(g.materials[prim.material])); m.name = 'Trent 7000 pylon'; m.pbrMetallicRoughness.baseColorFactor = colour.slice();
+  const m = JSON.parse(JSON.stringify(g.materials[prim.material])); m.name = name; m.pbrMetallicRoughness.baseColorFactor = colour.slice();
   g.materials.push(m);
   g.meshes.push({ ...(g.meshes[node.mesh].name ? { name: g.meshes[node.mesh].name + ' pylon' } : {}), primitives: [{ attributes: { ...prim.attributes }, indices: pylonA, material: g.materials.length - 1 }] });
   g.nodes.push({ mesh: g.meshes.length - 1, ...(node.translation ? { translation: node.translation.slice() } : {}), ...(node.scale ? { scale: node.scale.slice() } : {}), ...(node.rotation ? { rotation: node.rotation.slice() } : {}) });

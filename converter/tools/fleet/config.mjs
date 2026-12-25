@@ -207,6 +207,10 @@ export const GEAR_PAINT = {
  * copy of the paint, as F-25's repair did").
  */
 export const TEX_FIX = {
+  'a223/breeze': [
+    { image: 'authored-color-1', repair: 'repairBreezeFin' },
+    { image: 'authored-color-0', repair: 'repairBreezeBody' }
+  ],
   'e75l/alaska': { image: 'authored-color-0', lift: { lo: 200, hi: 244, from: 228, to: 250, sat: 14 } },
   'b738/ryanair': { image: 'RYR', repair: 'repairRyanair737' },
   'b752/delta': { image: 'DAL4', repair: 'repairDelta757Decal' },
@@ -242,12 +246,31 @@ export const WING_ATLAS_FIX = {
 export const COCKPIT_PANES = new Set(['b737', 'b739', 'b38m', 'b39m']);
 const B777_FIN = /^(Tail|Rudder|LRudder)$/;
 export const FIN_FIX = {
+  // LS-473. With the rudder restored the A223 fin sits 0.33–0.36 m
+  // farther aft against the kit than the A221's. Move both skins with it.
+  a223: { parts: /^(vstab|rudder|Fitted decal component:a220-common-flight-surfaces:.*)$/, dz: -0.34 },
   b77w: { parts: B777_FIN, dz: 0.54 },
   b772: { parts: B777_FIN, dz: 0.51 },
   b77f: { parts: B777_FIN, dz: 0.53 }
 };
 
+// LS-473. Measured from the shared A221/A223 vstab, hstab and wings.
+// Library frame (X aft). The common axis scale precedes the tail shift.
+export const CONTROL_DONOR = {
+  a223: { file: 'a221/exports/delta.glb', scale: 1.0138095, groups: [
+    { surface: 'vstab', names: ['rudder'], dx: 1.7742 },
+    { surface: 'hstab', names: ['elevatorL', 'elevatorR'], dx: 1.7742 },
+    { surface: 'wings', names: ['aileronL', 'aileronR', 'winglts'], dx: 0 }
+  ] }
+};
+export const INTEGRAL_CONTROLS = {
+  e295: { rudder: ['Vertical stabilizer and rudder'], elevator: ['Port horizontal stabilizer', 'Starboard horizontal stabilizer'] }
+};
+
 export const TEX = {
+  // Keep the A223 gear sheet at the served size. Splitting the wing group
+  // changes how the density budget is divided between the engines and gear.
+  imageCaps: { 'a223/delta': { cs300: 1024 } },
   paintCap: 2048, otherCap: 2048, minPaint: 1024, minOther: 512,
   maskCap: 1024,   // a cabin-window mask (737 MAX), black with white windows: ETC1S, outside the budget (on top of it)
   gpuBudget: 13e6,          // textures, bytes on a desktop GPU (geometry comes on top: the whole hero aims at ≤ 15 MB)

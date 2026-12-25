@@ -159,3 +159,84 @@ export function repairRyanair737({ w, h, data }) {
   for (let y = flag[1]; y <= flag[3]; y++) for (let x = flag[0]; x <= flag[2]; x++) { const k = ch * (y * w + flag[0] + flag[2] - x); put(x, y, [src[k], src[k + 1], src[k + 2]], 1); changed++; }
   return changed;
 }
+
+// LS-473. N213BZ and N204BZ. The two islands have different origins and
+// pixel pitches. Work in fin heights from the aft root, positive aft/up.
+// The band's upper edge turns towards the tip on the rudder.
+export function repairBreezeFin({w,h,data}) {
+  const ch = data.length / (w*h), navy = [20,57,133], pale = [218,239,252];
+  let changed = 0;
+  for (let y=0; y<h; y++) {
+    const row = (y+0.5)*4096/h;
+    if (row<2388 || row>3870) continue;
+    for (const [origin,base,scale,up] of [[584,3839,-1416,1428],[3569,3834,1416,1434]]) {
+      const v = (base-row)/up;
+      const aft = -0.427 + 0.512*v/0.606;
+      let fore = -0.714 + 0.379*v/0.436;
+      if (v>0.436 && v<0.606) {
+        let lo=0, hi=1;
+        for (let i=0; i<14; i++) {
+          const t=(lo+hi)/2, s=1-t;
+          const z=s*s*s*0.436+3*s*s*t*0.552+3*s*t*t*0.582+t*t*t*0.606;
+          if (z<v) lo=t; else hi=t;
+        }
+        const t=(lo+hi)/2, s=1-t;
+        fore=-s*s*s*0.335-3*s*s*t*0.230-3*s*t*t*0.085+t*t*t*0.085;
+      }
+      // Restrict the fill to the swept fin, clearing the donor's emblem
+      // and keeping the nearby tailplane and fuselage islands intact.
+      for (let x=0; x<w; x++) {
+        const u=((x+0.5)*4096/w-origin)/scale;
+        if (u>0.08+0.30*v || u<Math.min(-0.23,-1.03+0.86*v)) continue;
+        const ink = v<=0.606 && u>=fore && u<=aft ? pale : navy;
+        const q=(w*y+x)*ch;
+        if (data[q]!==ink[0] || data[q+1]!==ink[1] || data[q+2]!==ink[2]) {
+          data.set(ink,q);
+          changed++;
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+// LS-477a. N204BZ and N213BZ. The body and aft doors use two independent
+// side projections. These are the measured origins and pixel scales in the
+// 4096 sheet, in library metres (X aft, Y up). Keep the LS-473 fin colours.
+export function repairBreezeBody({ w, h, data }) {
+  const channels = data.length / (w * h);
+  const navy = [20, 57, 133], pale = [218, 239, 252];
+  let changed = 0;
+  for (const [u0, du, v0, dv, root] of [
+    [2039.24, 103.343, 16.657, 104.770, 31.26],
+    [2052.46, -103.423, 546.601, 104.851, 31.35]
+  ]) {
+    for (let y = 0; y < h; y++) {
+      const depth = ((y + 0.5) * 4096 / h - v0) / dv;
+      if (depth < 0.16 || depth > 4.18) continue;
+      // At the crown the aft arm continues the fin at its actual root.
+      // The inner edges meet on the door. The outer edges converge at
+      // the keel (29.3 m aft of the nose, 3.725 m below library zero).
+      const t = Math.min(1, Math.max(0, (depth - 0.31) / 3.415));
+      const bend = 1 - (1 - t) ** 1.4;
+      const blue = 23.98 + 3.07 * bend;
+      const front = 26.33 + 2.80 * (1 - (1 - t) ** 1.72);
+      const gap = Math.min(1, t / 0.445);
+      const innerFront = 26.33 + 3.73 * Math.sqrt(gap);
+      const innerRear = root + (30.06 - root) * gap;
+      const rear = root + 2.11 - 3.05 * t + (29.40 - root + 0.94) * t * t;
+      for (let x = 0; x < w; x++) {
+        const station = 19.363 + ((x + 0.5) * 4096 / w - u0) / du;
+        if (station < blue) continue;
+        const light = station >= front && station <= rear && (station <= innerFront || station >= innerRear);
+        const ink = light ? pale : navy;
+        const i = (w * y + x) * channels;
+        if (data[i] !== ink[0] || data[i+1] !== ink[1] || data[i+2] !== ink[2]) {
+          data.set(ink, i);
+          changed++;
+        }
+      }
+    }
+  }
+  return changed;
+}

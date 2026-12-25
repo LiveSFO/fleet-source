@@ -5,20 +5,26 @@
 // glass that lights up at night, a mesh of their own in cut-outs of the skin, so paint can't stand in for them. Copies of them
 // stand on the closed skin, 5 to 15 mm proud; those where no window belongs become plugs, a mesh of their own in the skin's
 // colour. The model gets its own copy of the geometry file (as pylon.mjs does), and so does its lite twin.
+// Qantas's A321XLRs (LS-413, main's review; VH-OGA, both sides) have none right behind the front door, then 22, the exits, 12, one in
+// the sealed door behind the wing and 13.
 import { paintMaterial } from './nacelle.mjs';
 /**
  * By pair, in metres on the template: `copy`, the panes, both sides', whose stations aft of the nose lie in `z`, again at
- * [inwards, up, aft] from there; `plug`, the stations of those closed, in `colour`
+ * [inwards, up, aft] from there; `plug`, the stations of those closed, span by span, in `colour`
  */
 export const PANES = {
   'A21N|WZZ': {
     copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [34.3, 34.8], by: [0.015, 0.0025, 0.5325] }],
-    plug: [26.3, 27.9], colour: '#c6007e'
+    plug: [[26.3, 27.9]], colour: '#c6007e'
+  },
+  'A21N|QFA': {
+    copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [25.7, 26.4], by: [-0.015, 0.0025, 0.867] }],
+    plug: [[6, 6.4], [26.3, 27.9]], colour: '#f4f5f6'
   }
 };
 /**
  * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
- * @param {{ copy: { z: number[], by: number[] }[], plug: number[], colour: string }} plan PANES' entry
+ * @param {{ copy: { z: number[], by: number[] }[], plug: number[][], colour: string }} plan PANES' entry
  * @returns {{ bin: Buffer, added: number, plugged: number } | null} the new geometry file, the faces added and the plugs'; null
  *   where the model has no cabin panes of its own, or none at one of the plan's places
  */
@@ -36,7 +42,7 @@ export function placePanes(g, bin, MO, { copy, plug, colour }) {
   const pos = [...new Int16Array(decode(pa).buffer)], nrm = [...decode(na)], idx = new Uint16Array(decode(ia).buffer), w = packed(pa).byteStride / 2, m = packed(na).byteStride;
   const T = node.translation || [0, 0, 0], S = node.scale || [1, 1, 1], within = (k, [z0, z1]) => { const z = T[2] + S[2] * pos[k * w + 2]; return z >= z0 && z <= z1; };
   const faces = []; for (let t = 0; t < idx.length; t += 3) faces.push([...idx.subarray(t, t + 3)]);
-  const plugs = faces.filter(f => f.every(k => within(k, plug))), glass = faces.filter(f => !plugs.includes(f)), copies = [];
+  const plugs = faces.filter(f => plug.some(z => f.every(k => within(k, z)))), glass = faces.filter(f => !plugs.includes(f)), copies = [];
   for (const { z, by } of copy) {
     const own = new Map(), these = glass.filter(f => f.every(k => within(k, z)));   // (a corner and its copy)
     if (!these.length) return null;

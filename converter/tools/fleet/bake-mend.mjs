@@ -87,6 +87,37 @@ export function mendBayBox(img, kit) {
   return drawn;
 }
 
+// LS-477a. The tail opening and stabilizer sockets project white onto
+// Breeze's navy cone. At the keel, missing skin samples hold the stripe
+// at a fixed width for 62 rows on one side. Continue both edges from the
+// first intact rows to the measured underside, symmetric about the seam.
+function mendBreeze({ w, h, data }) {
+  if (w !== 2048 || h !== 512) throw new Error('mendBreeze expects the 2048 × 512 body map');
+  const navy = [20, 57, 133], pale = [218, 239, 252];
+  let n = 0;
+  for (let y = 0; y < h; y++) {
+    const row = Math.min(y, h - 1 - y);
+    // The kit fin starts a little farther forward than the detailed one.
+    // From the edges on each shoulder at row 175, converge on its root
+    // at columns 1646–1751. Row 255 is the centre of the crown.
+    const starboard = y >= h / 2;
+    const t = ((row + 0.5) / 76) ** 2;
+    const u = ((255.5 - row) / 80) ** 2;
+    const front = 1646 - (starboard ? 26 : 28) * u;
+    const rear = 1751 - (starboard ? 21 : 24) * u;
+    for (let x = row < 76 ? 1460 : row >= 175 ? 1600 : 1800; x < w; x++) {
+      const stripe = row < 76 ? x >= 1541 - 9 * t && x <= 1557 + 64 * t
+        : row >= 175 && x >= front && x <= rear;
+      const ink = stripe ? pale : navy;
+      const i = 4 * (y * w + x);
+      if (data[i] === ink[0] && data[i+1] === ink[1] && data[i+2] === ink[2]) continue;
+      data.set(ink, i);
+      n++;
+    }
+  }
+  return n;
+}
+
 /**
  * A library-made livery's body picture mended, in place
  * @param {{ data: Uint8Array | Buffer, w: number, h: number }} img RGBA, 2048 × 512
@@ -94,6 +125,7 @@ export function mendBayBox(img, kit) {
  * @returns {number} the texels drawn (0: nothing to mend)
  */
 export function mendBake(img, key) {
+  if (key === 'a220-300|MXY') return mendBreeze(img);
   let n = mendBayBox(img, key.split('|')[0]); if (!MIRROR[key]) return n;
   const { data: D, w: W, h: H } = img, was = D.slice(); if (W !== 2048 || H !== 512) throw new Error('mendBake: a body picture is 2048 × 512, not ' + W + ' × ' + H);
   for (const [side, x0, v0, x1, v1] of MIRROR[key]) for (let v = v0; v <= v1; v++) for (let x = x0; x <= x1; x++) {
@@ -102,7 +134,7 @@ export function mendBake(img, key) {
   return n;
 }
 /** whether a livery has anything to mend @param {string} key */
-export const hasMend = key => !!(BAY_BOX[key.split('|')[0]] || MIRROR[key]);
+export const hasMend = key => key === 'a220-300|MXY' || !!(BAY_BOX[key.split('|')[0]] || MIRROR[key]);
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* the stored pictures mended, their textures made again (no browser)                                                   */
