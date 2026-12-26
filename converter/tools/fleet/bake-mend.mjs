@@ -17,7 +17,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { mendDeltaA221 } from './trace/profiles/DAL-BCS1.mjs';
 import { execFileSync } from 'node:child_process';
+import { mendDeltaA223 } from './trace/profiles/DAL-BCS3.mjs';
 import { decodePNG, encodePNG, resize } from './image.mjs';
 
 /** where the box lies on the kit's body canvas (2048 × 512, the left side's rows; the right side mirrors them): x0, y0, x1, y1 */
@@ -99,13 +101,14 @@ function mendBreeze({ w, h, data }) {
     const row = Math.min(y, h - 1 - y);
     // The kit fin starts a little farther forward than the detailed one.
     // From the edges on each shoulder at row 175, converge on its root
-    // at columns 1646–1751. Row 255 is the centre of the crown.
+    // at columns 1646–1751. The upper aft door reaches column 1617.
+    // Keep its outline until the first column the band can reach. Row 255 is the centre of the crown.
     const starboard = y >= h / 2;
     const t = ((row + 0.5) / 76) ** 2;
     const u = ((255.5 - row) / 80) ** 2;
     const front = 1646 - (starboard ? 26 : 28) * u;
     const rear = 1751 - (starboard ? 21 : 24) * u;
-    for (let x = row < 76 ? 1460 : row >= 175 ? 1600 : 1800; x < w; x++) {
+    for (let x = row < 76 ? 1460 : row >= 175 ? 1618 : 1800; x < w; x++) {
       const stripe = row < 76 ? x >= 1541 - 9 * t && x <= 1557 + 64 * t
         : row >= 175 && x >= front && x <= rear;
       const ink = stripe ? pale : navy;
@@ -125,6 +128,8 @@ function mendBreeze({ w, h, data }) {
  * @returns {number} the texels drawn (0: nothing to mend)
  */
 export function mendBake(img, key) {
+  if (key === 'a220-300|DAL') return mendDeltaA223(img);
+  if (key === 'a220-100|DAL') return mendDeltaA221(img);
   if (key === 'a220-300|MXY') return mendBreeze(img);
   let n = mendBayBox(img, key.split('|')[0]); if (!MIRROR[key]) return n;
   const { data: D, w: W, h: H } = img, was = D.slice(); if (W !== 2048 || H !== 512) throw new Error('mendBake: a body picture is 2048 × 512, not ' + W + ' × ' + H);
@@ -134,7 +139,7 @@ export function mendBake(img, key) {
   return n;
 }
 /** whether a livery has anything to mend @param {string} key */
-export const hasMend = key => key === 'a220-300|MXY' || !!(BAY_BOX[key.split('|')[0]] || MIRROR[key]);
+export const hasMend = key => key === 'a220-100|DAL' || key === 'a220-300|DAL' || key === 'a220-300|MXY' || !!(BAY_BOX[key.split('|')[0]] || MIRROR[key]);
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* the stored pictures mended, their textures made again (no browser)                                                   */

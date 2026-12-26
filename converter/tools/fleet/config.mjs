@@ -204,13 +204,23 @@ export const GEAR_PAINT = {
  * lines are left.
  * `repair` names a function of decal-paint.mjs run on the image instead (F-29, LS-226: the 2010 Dalí decal under the
  * Delta 757-200's cockpit, which every Delta 757 wore; main, 23 Nov: "Remove the Dalí decal from Delta's 757 paint on a
- * copy of the paint, as F-25's repair did").
+ * copy of the paint, as F-25's repair did"). `on` names a part the repair is for: the converter stops if that part
+ * doesn't take its paint from the image.
  */
 export const TEX_FIX = {
+  'a221/delta': [{ image: 'delta', repair: 'repairDeltaA221' }],
+  'a223/delta': [
+    { image: 'delta', repair: 'repairDeltaA223' },
+    { image: 'cs300', repair: 'repairDeltaFairing' },
+    { image: 'cs300', repair: 'repairA223Tyres', on: 'wheelL' }
+  ],
   'a223/breeze': [
     { image: 'authored-color-1', repair: 'repairBreezeFin' },
-    { image: 'authored-color-0', repair: 'repairBreezeBody' }
+    { image: 'authored-color-0', repair: 'repairBreezeBody' },
+    { image: 'breeze-engines-color', repair: 'repairBreezeEngines' },
+    { image: 'authored-color-0', repair: 'repairA223Tyres', on: 'wheelL' }
   ],
+  'a223/air-canada': { image: 'body-color-0', repair: 'repairA223Tyres', on: 'wheelL' },
   'e75l/alaska': { image: 'authored-color-0', lift: { lo: 200, hi: 244, from: 228, to: 250, sat: 14 } },
   'b738/ryanair': { image: 'RYR', repair: 'repairRyanair737' },
   'b752/delta': { image: 'DAL4', repair: 'repairDelta757Decal' },
@@ -219,6 +229,15 @@ export const TEX_FIX = {
     { image: 'authored-color-1', repair: 'repairAirChina777Join' },
     { image: 'authored-color-4', repair: 'repairAirChina777Fin' }
   ]
+};
+
+/**
+ * A wing-body fairing mapped from below, by a function of decal-paint.mjs, for a livery with a title under it (LS-477d and c: Delta's
+ * A220s): the library has its two sides on the sheet as seen from the side, where that is a line. A group of its own for the converter
+ */
+export const FAIRING_PLAN = {
+  'a221/delta': { part: 'Circle', project: 'projectDeltaA221Fairing' },
+  'a223/delta': { part: 'wingfairing', project: 'projectDeltaA223Fairing' }
 };
 
 export const PAINT_CREDITS = {

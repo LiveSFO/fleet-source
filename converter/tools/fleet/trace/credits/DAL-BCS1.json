@@ -1,0 +1,33 @@
+{
+ "pair": "DAL-BCS1",
+ "airline": "Delta Air Lines",
+ "type": "Airbus A220-100",
+ "source": "Wikimedia Commons",
+ "changes": "Redrawn markings and paint placement including the fairing in plan.",
+ "photos": [
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delta_Airbus_A220-100_N140DU_departing_Boston_November_2025.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "N140DU",
+   "title": "File:Delta Airbus A220-100 N140DU departing Boston November 2025.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_A220-171,_N133DU,_MSN_50052.jpg",
+   "author": "Charles",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "reg": "N133DU",
+   "title": "File:Delta Air Lines A220-171, N133DU, MSN 50052.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delta_Airbus_A220-100_N102DU_after_take_off_Boston_Feb_2025.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "N102DU",
+   "title": "File:Delta Airbus A220-100 N102DU after take off Boston Feb 2025.jpg"
+  }
+ ]
+}

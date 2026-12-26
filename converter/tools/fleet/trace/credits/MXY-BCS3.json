@@ -1,0 +1,25 @@
+{
+ "pair": "MXY-BCS3",
+ "airline": "Breeze Airways",
+ "type": "Airbus A220-300",
+ "source": "Wikimedia Commons",
+ "changes": "Reconstructed the markings and adapted placement to the native model and distant bake.",
+ "photos": [
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:N204BZ_@_LAX,_2024-12-09.jpg",
+   "author": "Charles",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+   "reg": "N204BZ",
+   "title": "File:N204BZ @ LAX, 2024-12-09.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:N213BZ_A220-300,_Breeze,_Las_Vegas_07-21-26.jpg",
+   "author": "DUNCAN KIRK",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "N213BZ",
+   "title": "File:N213BZ A220-300, Breeze, Las Vegas 07-21-26.jpg"
+  }
+ ]
+}

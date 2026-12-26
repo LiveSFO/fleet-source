@@ -7,22 +7,60 @@
 // pylon 2.24 m above it and down to 0.9 m behind it, over the exhaust), the two index lists re-encoded (meshopt) onto the end of a copy of
 // the template's geometry file, the vertex data shared, a node beside the shell's in the pylon's own colour. The copy is
 // the model's own geometry file, fetched with the model (on a selection, or at Ultra near the camera).
+const COWL = { name: 'painted cowl', colour: [1, 1, 1, 1], texels: [145, 0, 1024, 954], metal: 0.1, rough: 0.28 };
 /**
  * And by pair, other parts that come apart the same way, for a colour of their own. The library's 737-800 has the front edge of
  * its fin and dorsal in one mesh and one brown with the exhaust nozzles, a dark line down Qantas's tail, where VH-XZD's is white
- * and bare metal (LS-413, main's review)
- * @type {Record<string, { material: string, name: string, colour: number[], r: number }>}
+ * and bare metal (LS-413, main's review). And its 777s have a metre of each cowl behind the inlet's lip, and the last half metre, in the lip's
+ * polished metal, a grey band beside the paint, where PH-BQA's cowls are white and A7-BER's grey from the narrow lip on (LS-485): those faces by
+ * their `texels`, a box of the engine's picture at 1024 a side that holds the cowl's skin on both, in the paint's own gloss (`metal`, `rough`).
+ * A list comes apart one after the other: Solaseed's and Skymark's fins are bare along the front down to the bend, their dorsals painted to the tip,
+ * so the faces of the edge that lie `ahead` of the bend's station take the fin's paint (LS-486; JA811X, JA73NA). And StarFlyer's left sharklet is black,
+ * its right one white, where the library's two share their texels: the `port` one's faces read the picture `shift`ed, to where the pair's finisher has put
+ * the black one (trace/atlas/a20n-sfj-rb.mjs). Its script is on the cowls' outer faces only, whose texels the other engine's inner face shares: the faces
+ * `inboard` of the engines' middles, between so many metres from the centreline, take the cowl's `colour` without the picture (`plain`; JA29MC, JA27MC)
+ * The 737-8's six cockpit panes stand in a frame that the library has modelled and given the glass's own dark material, one black band where JA738A has a
+ * pale frame: the faces whose middle lies in none of the `round` loops, each [axis across, 0 the distance from the centreline or 2 the station, its corners
+ * there and in height], are the frame's (LS-486); and the 737-700's likewise, in grey metal on JA11AN and JA07AN. And every 737 of the library's has the left engine's nozzle in brown metal and the right one's in a pale
+ * grey: the right one's faces, which lie `inboard` of 5.6 m, take the left one's colour, as both are on JA811X and JA73NA (the other airlines' still differ, F-125).
+ * On its 737-700 that nozzle is one white mesh with much else, so its faces go by a `box`, metres from the centreline, up and aft, as do those of the dorsal's
+ * front edge, blue to the bend on AIRDO's (JA11AN; its left nozzle and the plugs, meshes of their own: trace/atlas/b737-ado-rb.mjs, `solids`)
+ * @typedef {{ material: string, name: string, colour: number[], r?: number, ahead?: number, port?: boolean, inboard?: number[], box?: number[], texels?: number[], shift?: number[], plain?: boolean, round?: [number, number[][]][], metal?: number, rough?: number }} Split
+ * @type {Record<string, Split | Split[]>}
  */
-export const SPLITS = { 'B738|QFA': { material: 'ac3dmat14.008_', name: 'fin edge', colour: [0.604, 0.624, 0.651, 1], r: 3 } };
+const EDGE = { material: 'ac3dmat14.008_', name: 'fin edge', colour: [0.604, 0.624, 0.651, 1], r: 3 }, linear = hex => [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return +(v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).toFixed(4); });
+const NOZZLE = [0.214, 0.184, 0.141, 1];
+const dorsal = hex => [EDGE, { material: 'fin edge', name: 'dorsal edge', colour: [...linear(hex), 1], ahead: 32.4, metal: 0.1, rough: 0.28 },
+  { material: 'ac3dmat14.001_', name: 'right nozzle', colour: NOZZLE, inboard: [4, 5.6] }];
+const SFJ = [{ material: 'texneo_surface', name: 'port sharklet', colour: [1, 1, 1, 1], port: true, shift: [0, 205 / 1024] },
+  { material: 'AVA_surface', name: 'cowl inboard', colour: [...linear('#eeeff1'), 1], inboard: [3, 5.75], texels: [26, 402, 998, 508], plain: true }];
+export const SPLITS = {
+  'A20N|SFJ': SFJ, 'A320|SFJ': SFJ,
+  'B737|ADO': [{ material: 'ac3dmat1_surface', name: 'right nozzle', colour: NOZZLE, box: [4.1, 5.5, 0.7, 2.03, 12.3, 14.83], metal: 0.15, rough: 0.32 },
+    { material: 'ac3dmat14.001_surface', name: 'dorsal edge', colour: [...linear('#8fd2f4'), 1], box: [0, 0.2, 5.1, 6.62, 21.6, 26.9] },
+    {
+      material: 'ac3dmat13_cockpit', name: 'cockpit frame', colour: [...linear('#b8b7b8'), 1], metal: 0.1, rough: 0.32,
+      round: [[0, [[0.71, 4.01], [0.055, 4.01], [0.055, 3.726], [0.74, 3.715]]], [2, [[2.53, 3.995], [2.51, 4.004], [2.25, 4.012], [2.225, 4.005], [1.985, 3.706], [2.005, 3.695], [2.305, 3.572], [2.338, 3.568], [2.362, 3.58], [2.535, 3.973]]],
+        [2, [[3.045, 4.02], [3.007, 4.03], [2.68, 4.022], [2.658, 4.01], [2.487, 3.638], [2.487, 3.6], [2.52, 3.595], [2.972, 3.74], [3.01, 3.77], [3.045, 3.806], [3.052, 3.998]]]]
+    }],
+  'B738|QFA': EDGE, 'B738|SNJ': dorsal('#bede3c'), 'B738|SKY': dorsal('#383c78'),
+  'B38M|SKY': {
+    material: '737-9_cockpit', name: 'cockpit frame', colour: [...linear('#cfcfcc'), 1], metal: 0.1, rough: 0.32,
+    round: [[0, [[0.725, 4.107], [0.07, 4.107], [0.07, 3.785], [0.782, 3.785]]], [2, [[2.59, 4.107], [2.27, 4.095], [1.998, 3.783], [2.002, 3.76], [2.388, 3.633], [2.422, 3.65], [2.603, 4.078]]],
+      [2, [[2.728, 4.113], [2.675, 4.08], [2.505, 3.692], [2.53, 3.65], [3.008, 3.795], [3.093, 3.843], [3.107, 3.87], [3.107, 4.1], [3.098, 4.115], [3.07, 4.125]]]]
+  },
+  'B772|KLM': { material: 'AFR8LAT_chrome', ...COWL }, 'B77W|QTR': { material: 'AFR8_chrome', ...COWL }
+};
 /**
  * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
  * @returns {{ bin: Buffer, shell: number, pylon: number } | null} the new geometry file and the triangles each way; null
  *   where the model has no such shell
  */
-export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle', name = 'Trent 7000 pylon', colour = [0.89, 0.9, 0.89, 1], r = 2.0 } = {}) {
+export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle', name = 'Trent 7000 pylon', colour = [0.89, 0.9, 0.89, 1], r = 2.0, ahead, port, inboard, box, texels, shift, plain, round, metal, rough } = {}) {
   const L = g.extras && g.extras.livesfo, spins = ((L && L.motions) || []).filter(m => m.t === 's' && m.p && Math.abs(m.p[0]) > 1.5).map(m => m.p);
   const nodeI = g.nodes.findIndex(n => 'mesh' in n && !(n.extras && n.extras.m) && (g.materials[g.meshes[n.mesh].primitives[0].material] || {}).name === material);
-  if (nodeI < 0 || !spins.length) return null;
+  const byPlace = !!(texels || ahead || port || inboard || box || round);
+  if (nodeI < 0 || (!spins.length && !byPlace)) return null;
   const node = g.nodes[nodeI], prim = g.meshes[node.mesh].primitives[0], pa = g.accessors[prim.attributes.POSITION], ia = g.accessors[prim.indices];
   const decode = bv => {
     const e = g.bufferViews[bv].extensions.EXT_meshopt_compression, out = new Uint8Array(e.count * e.byteStride);
@@ -34,11 +72,20 @@ export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle'
   const pos = new Int16Array(P.out.buffer), st = P.e.byteStride / 2, I16 = I.e.byteStride === 2, idx = I16 ? new Uint16Array(I.out.buffer) : new Uint32Array(I.out.buffer);
   const T = node.translation || [0, 0, 0], S = node.scale || [1, 1, 1];
   const far = k => { const x = T[0] + S[0] * pos[k * st], y = T[1] + S[1] * pos[k * st + 1], a = spins.reduce((b, s) => (Math.abs(s[0] - x) < Math.abs(b[0] - x) ? s : b), spins[0]); return Math.hypot(x - a[0], y - a[1]) > r; };
+  const inBox = texels && (() => {
+    const ua = g.accessors[prim.attributes.TEXCOORD_0], U = decode(ua.bufferView), uv = new Uint16Array(U.out.buffer), us = U.e.byteStride / 2, tf = g.materials[prim.material].pbrMetallicRoughness.baseColorTexture?.extensions?.KHR_texture_transform || {}, [sx, sy] = tf.scale || [1, 1], [ox, oy] = tf.offset || [0, 0], n = ua.normalized ? 65535 : 1;
+    if (ua.componentType !== 5123) throw new Error(`splitPylon: texture coordinates of type ${ua.componentType}, uint16 expected`);
+    return k => { const [x, y] = [uv[k * us] / n * sx + ox, uv[k * us + 1] / n * sy + oy].map(v => 1024 * (v - Math.floor(v))); return x >= texels[0] && y >= texels[1] && x <= texels[2] && y <= texels[3]; };
+  })();
   const par = Int32Array.from({ length: pa.count }, (_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
   for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]); par[find(idx[t + 1])] = a; par[find(idx[t + 2])] = a; }
-  const out = new Set(); for (let t = 0; t < idx.length; t++) if (far(idx[t])) out.add(find(idx[t]));
-  const shell = [], pylon = [];
-  for (let t = 0; t < idx.length; t += 3) (out.has(find(idx[t])) ? pylon : shell).push(idx[t], idx[t + 1], idx[t + 2]);
+  const out = new Set(); if (!byPlace) for (let t = 0; t < idx.length; t++) if (far(idx[t])) out.add(find(idx[t]));
+  const at = (k, i) => T[i] + S[i] * pos[k * st + i], shell = [], pylon = [];
+  const here = k => (!texels || inBox(k)) && (!ahead || at(k, 2) < ahead) && (!port || at(k, 0) < 0) && (!inboard || Math.abs(at(k, 0)) > inboard[0] && Math.abs(at(k, 0)) < inboard[1])
+    && (!box || [Math.abs(at(k, 0)), at(k, 1), at(k, 2)].every((v, i) => v >= box[2 * i] && v <= box[2 * i + 1]));
+  // (a face of a pane: its middle in one of the loops)
+  const inside = t => { const m = [0, 1, 2].map(i => (at(idx[t], i) + at(idx[t + 1], i) + at(idx[t + 2], i)) / 3); return round.some(([i, loop]) => loop.reduce((on, [a, b], j) => { const [c, d] = loop.at(j - 1), u = i ? m[i] : Math.abs(m[0]); return (b > m[1]) !== (d > m[1]) && u < (c - a) * (m[1] - b) / (d - b) + a ? !on : on; }, false)); };
+  for (let t = 0; t < idx.length; t += 3) ((byPlace ? [0, 1, 2].every(j => here(idx[t + j])) && !(round && inside(t)) : out.has(find(idx[t]))) ? pylon : shell).push(idx[t], idx[t + 1], idx[t + 2]);
   if (!pylon.length) return null;
   // the two index lists on the end of the file, each its own view (4-byte aligned), declared in the fallback buffer too
   const parts = [bin], fb = g.buffers[1];
@@ -55,7 +102,10 @@ export function splitPylon(g, bin, MO, { material = 'Trent 7000 painted nacelle'
   const shellA = view(shell), pylonA = view(pylon);
   g.buffers[0].byteLength = size; fb.byteLength = fsize;
   prim.indices = shellA;
-  const m = JSON.parse(JSON.stringify(g.materials[prim.material])); m.name = name; m.pbrMetallicRoughness.baseColorFactor = colour.slice();
+  const m = JSON.parse(JSON.stringify(g.materials[prim.material])); m.name = name; m.pbrMetallicRoughness.baseColorFactor = colour.slice(); if (metal !== undefined) m.pbrMetallicRoughness.metallicFactor = metal; if (rough !== undefined) m.pbrMetallicRoughness.roughnessFactor = rough;
+  if (plain) delete m.pbrMetallicRoughness.baseColorTexture;
+  if (round && m.extras) delete m.extras.glaze;
+  if (shift) { const tf = m.pbrMetallicRoughness.baseColorTexture.extensions.KHR_texture_transform; tf.offset = (tf.offset || [0, 0]).map((v, i) => +(v + shift[i]).toFixed(6)); }
   g.materials.push(m);
   g.meshes.push({ ...(g.meshes[node.mesh].name ? { name: g.meshes[node.mesh].name + ' pylon' } : {}), primitives: [{ attributes: { ...prim.attributes }, indices: pylonA, material: g.materials.length - 1 }] });
   g.nodes.push({ mesh: g.meshes.length - 1, ...(node.translation ? { translation: node.translation.slice() } : {}), ...(node.scale ? { scale: node.scale.slice() } : {}), ...(node.rotation ? { rotation: node.rotation.slice() } : {}) });

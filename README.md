@@ -8,7 +8,7 @@ One is our own: the Embraer E195-E2 · PW1900G, by LiveFly.net, under the same l
 corresponding source.
 
 It covers the converted files livesfo serves under `/m/`, as listed in its index generated
-2026-11-16T08:00:02.525Z: 204 liveries of 37 airframes. [SERVED.json](SERVED.json) names every served file
+2026-11-16T08:00:02.525Z: 222 liveries of 37 airframes. [SERVED.json](SERVED.json) names every served file
 with its SHA-256. Its `production` record covers the deployed /m/ inventory, including
 compressed copies, photo-traced crowd texture paths and older files retained at their existing URLs. The
 `indexed` list is what the current fleet and bake indexes name, including compressed copies. The
@@ -16,8 +16,8 @@ compressed copies, photo-traced crowd texture paths and older files retained at 
 older files still served at their existing URLs, under the earlier release whose SERVED.json records each with
 that hash; that release holds the source of the converted ones.
 
-**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (61 MB) and the redrawn paint of livesfo's liveries on the library's airframes (171 MB). The release
-[`index-2026-12-25`](../../releases/tag/index-2026-12-25) holds the whole of it as one zip, paint maps included.
+**Where the files are.** This git tree holds everything but the paint maps (200 MB of PNG), the baked liveries' images (61 MB) and the redrawn paint of livesfo's liveries on the library's airframes (182 MB). The release
+[`index-2026-12-26`](../../releases/tag/index-2026-12-26) holds the whole of it as one zip, paint maps included.
 
 ## How the served files are made
 
@@ -98,12 +98,23 @@ that hash; that release holds the source of the converted ones.
      `bakes/` are what they drew. Their M and S are those images resized with `image.mjs`'s `resize` (a fin a
      painter drew then to powers of two, as at L), not box averages. (They read livesfo's own aircraft models through
      `trace/kitgeo.mjs`; those aren't part of this source.)
+   - `drawn`: bakes for a sister type of the library's that aren't projected from the airline's other type but drawn: each
+     profile in `trace/profiles/` gives the flat colours (`colors`), the body (`body(type, { w, h, glass })`, 2048 × 512) and
+     the fin's face (`fin(canvas, type)`, and `finRight` where the two differ), with the doors, windows and titles where
+     photographs of that type have them, in the colours and marks of the library's livery that `from` names; the marks'
+     outlines are in `trace/ink/*.json`. The images in `bakes/` are what they drew, with the flight deck's windows
+     painted on: the panes of livesfo's own aircraft models in one dark colour (18, 22, 26), each pixel by how much of it
+     they cover. Their M and S are the drawing resized with `image.mjs`'s `resize`, the windows then painted on each (a fin
+     has none; it is resized to powers of two, as at L), not box averages. (They read livesfo's own aircraft models through
+     `trace/kitgeo.mjs`; those aren't part of this source.)
    - `bake-mend`: bakes where something stood past the library's skin and lay on the body as if it were paint.
      `bake-mend.mjs`'s `mendBake(image, key)` draws it over: on the 737 MAXes the wheel bay's end, a grey box above
      the wing (`BAY_BOX`), from the skin beside it; on Air China's 777-300ER, under the tail, each side's fault from the
      other side (`MIRROR`); on Breeze's A220-300 the tail cone's opening and the stabilizers' roots, white there, in the
-     body's navy, and the pale stripe's edges led on to the keel and up to the fin's foot (`mendBreeze`). The images
-     in `bakes/` are as it left them; their M and S are those images resized with `image.mjs`'s `resize`.
+     body's navy, and the pale stripe's edges led on to the keel and up to the fin's foot (`mendBreeze`); on Delta's two
+     A220s the belly, where the aerials, the gear's bays and the fairing's seams lay, in its navy with the title that stands
+     under the wing, and the navy's edge led on to the tail (`mendDeltaA223`, `mendDeltaA221`, in `trace/profiles/`).
+     The images in `bakes/` are as it left them; their M and S are those images resized with `image.mjs`'s `resize`.
    - `uv`: a redrawn livery whose template's fuselage texture overlaps between the doors. Its file in
      `trace/atlas/` moves those texture coordinates to new columns in the full glTF's geometry (`fitUV`); the
      redrawn images in `reverse/` already use the new layout. (Its `restore`, which drew them, also reads livesfo's
@@ -118,7 +129,8 @@ that hash; that release holds the source of the converted ones.
      white. It re-encodes the two index lists onto the end of a copy of the template's geometry file, the vertex data
      shared, and that copy is the model's own geometry (`g/`), for the full and the lite glTF. With
      `SPLITS[type and airline]` as its fourth argument it does the same for another part, such as the front edge of a fin
-     that shares a mesh and a colour with the exhaust nozzles.
+     that shares a mesh and a colour with the exhaust nozzles, or the skin of a cowl that shares the inlet lip's metal
+     (its faces by their place in the picture, `texels`).
    - `plain-parts`: parts the template paints one plain colour, exactly over faces the livery paints: on the
      747-8F, a cargo door and the inner sides of the gear doors. `plainparts.mjs`'s `dropPlainParts(glTF, geometry,
      meshopt, PLAIN_PARTS[template])` leaves them out: the doors' meshes and nodes, and the cargo door's faces from their
@@ -129,18 +141,32 @@ that hash; that release holds the source of the converted ones.
      geometry, on whose skin both twins are laid) slides the cabin's panes and their trims along the skin to the
      stations measured on photos, leaves the panes in the doors and the drawn door lines out, cuts the flight deck's
      glass anew to the photographed outlines, and lays the airline's mark (`trace/klm-logo.mjs`) and the red
-     danger line on the engines' cowls, as faces of the fin's mesh. The model has its own geometry file (`g/`),
-     for the full and the lite glTF.
+     danger line on the engines' cowls, as faces of the fin's mesh. It also moves the aerials along the crown to where
+     photos show them and puts up the satellite dome (`small`, `dome`), in meshes the template has; for some airlines
+     that is all it does. The model has its own geometry file (`g/`), for the full and the lite glTF.
    - `panes`: an airline whose windows aren't where the template has them. `panes.mjs`'s `placePanes(glTF, geometry,
-     meshopt, PANES[type and airline])` copies cabin panes along the body and gives those where no window belongs to a
-     mesh and node of their own, in the skin's colour. It writes the geometry file again with the panes' vertices and
-     the two index lists, and that file is the model's own (`g/`), for the full and the lite glTF.
+     meshopt, PANES[type and airline])` copies cabin panes along the body, gives those that fill a cut-out where no
+     window belongs to a mesh and node of their own, in the skin's colour, and leaves out those that only lie on the
+     skin. It writes the geometry file again with the panes' vertices and the index lists, and that file is the
+     model's own (`g/`), for the full and the lite glTF. `moveFittings(glTF, geometry, meshopt, FITTINGS[type and
+     airline])` moves a door's own window and handle, closes the openings they leave in the skin, and takes out pieces of
+     the skin that the airline's aircraft don't have, such as the lower blade of a split winglet.
+   - `windscreen`: a template whose flight deck has one dark band for its windows, where the airline's aircraft show the
+     white posts between them. `windscreen.mjs`'s `frameWindscreen(glTF, geometry, sister, sister's geometry, picture)` puts the
+     panes and their painted frame of a sister model in the band's place, packed as they are: `WINDSCREEN[type and airline]`
+     names that model (`from`) and how much lighter than its picture's the frame's colours are (`own`, by red, green and blue).
+     The frame's picture is one more than the template has, in `reverse/` as the others are, and the geometry file is the
+     model's own (`g/`), for the full and the lite glTF.
+   - `engine-fit`: a template with another engine than the airline's aircraft. `engine-fit.mjs`'s `fitEngines(glTF,
+     geometry, meshopt, ENGINES[type and airline])` gives the engines' vertices the other engine's size and place, takes the
+     pylons' lower edges along and moves the fans' axes with them, in the model's own geometry file (`g/`), for the full and
+     the lite glTF.
 4. **The baked liveries**, when listed in SERVED.json, are library liveries
    projected onto the fuselage and fin textures of livesfo's own aircraft models (which aren't part of this source),
    so the site's crowd wears the paint its detailed models show. `bakes/` holds the image each was made from, the
    preferred form for changing it. The served textures are KTX2 (ETC1S, basisu 2.50: `-mipmap -y_flip
    -comp_level 2 -q 255`): the image as it is (L), and its 2× and 4× box averages (M, S). The bakes
-   SERVED.json's `steps` names under `md11-paint`, `body-paint`, `bake-mend`, `ink` and `title` were made otherwise (above, 3). A bake with
+   SERVED.json's `steps` names under `md11-paint`, `body-paint`, `drawn`, `bake-mend`, `ink` and `title` were made otherwise (above, 3). A bake with
    `recolor` had its palette swapped as it was baked: each pixel drawn as the same blend of the `to` colours as it
    was of the `from` colours (white and black kept). Its image in `bakes/` is as baked, after the swap. The
    swap is `converter/tools/fleet/recolor.mjs`, with the pairs in `converter/tools/fleet/bake-recolor.json`. The
@@ -155,8 +181,9 @@ that hash; that release holds the source of the converted ones.
    fuselage and fin from that livery, the rest the template's. `reverse/` holds the redrawn images (PNG); each entry
    names its template and what it was drawn from. Those drawn from photos credit them (SERVED.json gives each photo's
    licence; CC BY's terms ask for the credit). An entry with a `templateBuild` was drawn on that
-   release's build of its template. The geometry and images it takes from it are the same files here; the template's
-   own paint and credit have changed since. The ones SERVED.json's `steps` names were changed
+   release's build of its template, which has a newer one now. What it takes from it (geometry, images) is that release's:
+   where the template's files here are others, that release's converter made it, with its fit table (in this repository's
+   history under that release's tag, and in its release zip). The ones SERVED.json's `steps` names were changed
    further (above, 3).
 
 ## Rebuilding
@@ -200,12 +227,18 @@ that hash; that release holds the source of the converted ones.
 - LiveFly.net's own model, the Embraer E195-E2 · PW1900G (`e295-porter`, `e295-klm-rb`): GPL-2.0-or-later
   ([its notice](library/sfo-aircraft-library/assets/airliners/e295/LICENSE)).
 - livesfo's liveries written onto the library's airframes (`reverse/`): the same terms as the airframe they're on. Those
-  drawn from photos (b763f-ups-rb, a359-sas-rb, a21n-fft-rb, a20n-fft-rb, a320-fft-rb, a321-fft-rb, a20n-voi-rb, a21n-voi-rb, a320-voi-rb, a339-ity-rb, a35k-qtr-rb, b77w-ces-rb, b77w-csn-rb, a339-dal-rb, a223-jbu-rb, b789-current-ely-rb, b77w-aal-rb, b788-aal-rb, a359-aic-rb, e75l-aca-rb, b789-current-aal-rb, b772-aal-rb, b738-scx-rb, b739-scx-rb, a320-aay-rb, a319-aay-rb, a21n-nks-rb, a20n-nks-rb, b738-vxp-rb, a333-dal-rb, a320-ezy-rb, a20n-baw-rb, a20n-ezy-rb, a320-baw-rb, a319-ezy-rb, a319-baw-rb, a21n-ezy-rb, a21n-baw-rb, a321-baw-rb, a339-vir-rb, b789-current-baw-rb, a35k-baw-rb, b738-jal-rb, a21n-ana-rb, a20n-ana-rb, a321-ana-rb, a359-jal-rb, b763-jal-rb, b78x-ana-rb, b738-ana-rb, b788-ana-rb, b788-jal-rb, b38m-aca-rb, b38m-rou-rb, b38m-wja-rb, b77w-aca-rb, b737-wja-rb, b738-wja-rb, a321-rou-rb, b789-current-aca-rb, a21n-klm-rb, a333-klm-rb, e75l-klm-rb, b738-klm-rb, b77w-klm-rb, b772-ana-rb, b763-ana-rb, a35k-vir-rb, a359-dal-rb, b77f-cao-rb, b748f-nca-rb, b77f-afr-rb, e295-klm-rb, a21n-wzz-rb, a321-wzz-rb, a20n-wzz-rb, a320-wzz-rb, b738-qfa-rb, a21n-qfa-rb, a388-qfa-rb, a333-qfa-rb) adapt photos whose licences
+  drawn from photos (b763f-ups-rb, a359-sas-rb, a21n-fft-rb, a20n-fft-rb, a320-fft-rb, a321-fft-rb, a20n-voi-rb, a21n-voi-rb, a320-voi-rb, a339-ity-rb, a35k-qtr-rb, b77w-ces-rb, b77w-csn-rb, a339-dal-rb, a223-jbu-rb, b789-current-ely-rb, b77w-aal-rb, b788-aal-rb, a359-aic-rb, e75l-aca-rb, b789-current-aal-rb, b772-aal-rb, b738-scx-rb, b739-scx-rb, a320-aay-rb, a319-aay-rb, a21n-nks-rb, a20n-nks-rb, b738-vxp-rb, a333-dal-rb, a320-ezy-rb, a20n-baw-rb, a20n-ezy-rb, a320-baw-rb, a319-ezy-rb, a319-baw-rb, a21n-ezy-rb, a21n-baw-rb, a321-baw-rb, a339-vir-rb, b789-current-baw-rb, a35k-baw-rb, b738-jal-rb, a21n-ana-rb, a20n-ana-rb, a321-ana-rb, a359-jal-rb, b763-jal-rb, b78x-ana-rb, b738-ana-rb, b788-ana-rb, b788-jal-rb, b38m-aca-rb, b38m-rou-rb, b38m-wja-rb, b77w-aca-rb, b737-wja-rb, b738-wja-rb, a321-rou-rb, b789-current-aca-rb, a21n-klm-rb, a333-klm-rb, e75l-klm-rb, b738-klm-rb, b77w-klm-rb, b772-ana-rb, b763-ana-rb, a35k-vir-rb, a359-dal-rb, b77f-cao-rb, b748f-nca-rb, b77f-afr-rb, e295-klm-rb, a21n-wzz-rb, a321-wzz-rb, a20n-wzz-rb, a320-wzz-rb, b738-qfa-rb, a21n-qfa-rb, a388-qfa-rb, a333-qfa-rb, b789-current-ana-rb, b77w-qtr-rb, b788-baw-rb, b78x-baw-rb, b772-klm-rb, a359-afr-rb, b789-current-klm-rb, a332-ge-dal-rb, a333-aca-rb, b738-snj-rb, b738-sky-rb, b38m-sky-rb, a20n-sfj-rb, b737-ado-rb, a320-sfj-rb) adapt photos whose licences
   (CC BY 2.0, CC BY 4.0, CC0, public domain) allow that, CC BY with credit: each photo, its author and licence are in SERVED.json.
 - livesfo's converter: GPL-2.0-or-later ([converter/LICENSE](converter/LICENSE)). Version 3's text is in
   [COPYING.GPL-3.0](COPYING.GPL-3.0), for the parts that allow later versions.
 - `b77w/air-china`: the converter corrects its paint with masks drawn from a photo, credited as its licence asks:
   B-2031 photo by beltz6 (calligraphy and phoenix masks adapted by livesfo), CC BY 2.0, <https://commons.wikimedia.org/wiki/File:Air_China_Boeing_777_at_LAX_(22935762725).jpg>. The masks' file in `converter/tools/fleet/` says what was changed.
+- `a221-delta`, `a223-delta`, `a223-breeze`, and the bakes made from them: the converter draws parts of their paint again after photos, credited
+  as their licences (CC BY 2.0, CC BY 4.0) ask. Each photo, its author, licence and link are in SERVED.json's `photos`; the
+  drawings are in `converter/tools/fleet/trace/profiles/`, their photos' records, which say what was changed, beside them in
+  `trace/credits/`.
+- Boeing's DREAMLINER and the Star Alliance mark on the `drawn` bakes: measured on photos by S5A-0043 and BWard 1997 (CC BY 4.0;
+  `converter/tools/fleet/trace/credits/ANA-B789.json`).
 - The logos' sources (`preparation/brand-art/`): each record names its Wikimedia Commons page and licence; most are
   public domain as text logos. American Eagle's (on the converted E175) is cut from a public-domain Commons logo; its
   derived record names that source but no licence of its own.

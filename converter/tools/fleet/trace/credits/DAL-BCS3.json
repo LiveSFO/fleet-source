@@ -1,0 +1,25 @@
+{
+ "pair": "DAL-BCS3",
+ "airline": "Delta Air Lines",
+ "type": "Airbus A220-300",
+ "source": "Wikimedia Commons",
+ "changes": "Redrawn outlines and paint placement adapted to the native projections.",
+ "photos": [
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delta_Airbus_A220-300_N333DU_departing_Boston_June_2025.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "N333DU",
+   "title": "File:Delta Airbus A220-300 N333DU departing Boston June 2025.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delta_Air_Lines_Airbus_A220-300_N311DU_on_final_approach_to_Boston_June_2026.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "N311DU",
+   "title": "File:Delta Air Lines Airbus A220-300 N311DU on final approach to Boston June 2026.jpg"
+  }
+ ]
+}

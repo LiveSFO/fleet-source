@@ -1,0 +1,32 @@
+{
+ "pair": "ANA-B789",
+ "airline": "All Nippon Airways",
+ "type": "Boeing 787-9",
+ "source": "Wikimedia Commons",
+ "rule": "CC BY, CC0 and public domain for anything taken; CC BY-SA only looked at and measured",
+ "note": "The scheme and the blues are the 787-8's and 787-10's (ANA-B788.json, ANA-B78X.json). The photos marked measured gave every place on the 787-9 and the outlines of the letters, the motto, DREAMLINER and the Star Alliance mark.",
+ "photos": [
+  {
+   "title": "File:(JPN-Hokkaido) All Nippon Airways Boeing 787-9 JA833A @ RJCC 2026-06-04.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:(JPN-Hokkaido)_All_Nippon_Airways_Boeing_787-9_JA833A_@_RJCC_2026-06-04.jpg",
+   "author": "S5A-0043",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "date": "2026-06-04",
+   "reg": "JA833A",
+   "file": "ja833a-cts.jpg",
+   "measured": true
+  },
+  {
+   "title": "File:ANA JA833A 787-9 HND 17-09-2024.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:ANA_JA833A_787-9_HND_17-09-2024.jpg",
+   "author": "BWard 1997",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "date": "2024-09-17",
+   "reg": "JA833A",
+   "file": "ja833a-hnd-full.jpg",
+   "measured": true
+  }
+ ]
+}

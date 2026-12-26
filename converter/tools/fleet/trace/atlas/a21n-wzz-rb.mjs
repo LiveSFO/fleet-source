@@ -18,7 +18,7 @@ export function post({ w, h, data }) {
 // leading edge's column and the panel's, the outer faces' island on the left, the inner faces' on the right, turned round. The
 // inner faces' web address stays out: both sharklets share the island, one would read back to front. (Qantas's red ones have the
 // same panel; `level`, the row of that line, is its own: a21n-qfa-rb.mjs)
-const EDGE = {
+export const EDGE = {
   outer: [[409.5, 329.3, 338], [426.7, 313.9, 324], [477, 269.8, 284], [530, 224, 244], [551, 204, 228]],
   inner: [[419.5, 708.7, 701], [436.9, 723.9, 714], [488.6, 767.7, 754], [543.3, 813.1, 793.5], [565, 839.3, 815.5]]
 };

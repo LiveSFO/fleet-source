@@ -1,5 +1,9 @@
+import { breezeBody } from './trace/profiles/MXY-BCS3.mjs';
+export { repairBreezeWinglets, repairBreezeEngines } from './trace/profiles/MXY-BCS3.mjs';
+export { repairDeltaA223, repairDeltaFairing, projectDeltaA223Fairing } from './trace/profiles/DAL-BCS3.mjs';
 import airChina777 from './air-china-777-paint.json' with { type: 'json' };
 
+export { repairDeltaA221, projectDeltaA221Fairing } from './trace/profiles/DAL-BCS1.mjs';
 // F-29. The library's Delta 757-200 paint (b752/delta, its 4096² atlas "DAL4") carries a 2010 promotional decal under
 // the cockpit on both sides: Dalí's moustache in black with a grey shadow, "HIGH", "HIGH MUSEUM OF ART ATLANTA PRESENTS",
 // "DALÍ" in red and "AUG 7 - JAN 9" (the High Museum's "Dalí: The Late Work", 7 Aug 2010 to 9 Jan 2011, on one Delta
@@ -196,6 +200,15 @@ export function repairBreezeFin({w,h,data}) {
         }
       }
     }
+    // LS-477b. The tailplanes share one island. The A221 donor's two
+    // elevators use separate ones, reflected about column 2018. Cover
+    // both after the broad fin fill, clear of the rudder at the root.
+    if (row>=2870 && row<3520) for (let x=Math.floor(1210*w/4096); x<2826*w/4096; x++) {
+      const u=(x+.5)*4096/w, chord=Math.min(u,4036-u)-1234;
+      if (row<2870+.31*chord || row>3084+.69*chord) continue;
+      data.set([196,201,211],ch*(y*w+x));
+      changed++;
+    }
   }
   return changed;
 }
@@ -203,7 +216,11 @@ export function repairBreezeFin({w,h,data}) {
 // LS-477a. N204BZ and N213BZ. The body and aft doors use two independent
 // side projections. These are the measured origins and pixel scales in the
 // 4096 sheet, in library metres (X aft, Y up). Keep the LS-473 fin colours.
-export function repairBreezeBody({ w, h, data }) {
+export function repairBreezeBody(img) {
+  return breezeBody(img,repairBreezeStripe);
+}
+
+export function repairBreezeStripe({ w, h, data }) {
   const channels = data.length / (w * h);
   const navy = [20, 57, 133], pale = [218, 239, 252];
   let changed = 0;
@@ -239,4 +256,19 @@ export function repairBreezeBody({ w, h, data }) {
     }
   }
   return changed;
+}
+
+/**
+ * The A220-300's tyres in rubber (LS-477f). Its gear sheet, the same drawing in every livery, has them as pale as the hubs; no other near
+ * model's are (the A220-100's are 48 of 255, these were 144). Both faces and the tread of every wheel are one disc on it: rim at 144, tread
+ * at 218, of 4096. The sheet's own shading stays, a quarter of it; a margin round the disc keeps the smaller sizes dark at the edge
+ */
+export function repairA223Tyres({ w, h, data }) {
+  const ch = data.length / (w * h), s = 4096 / w; let n = 0;
+  for (let y = Math.floor(1682 / 4096 * h); y < Math.ceil(2147 / 4096 * h); y++) for (let x = Math.floor(990 / s); x < Math.ceil(1455 / s); x++) {
+    const r = Math.hypot((x + .5) * s - 1222, (y + .5) * 4096 / h - 1914.5); if (r < 143 || r > 232) continue;
+    const i = (y * w + x) * ch, k = r > 217 ? 1 : .75 + .25 * Math.min(1, data[i] / 150);
+    [43, 44, 46].forEach((c, e) => { data[i + e] = Math.round(c * k); }); if (ch === 4) data[i + 3] = 255; n++;
+  }
+  return n;
 }

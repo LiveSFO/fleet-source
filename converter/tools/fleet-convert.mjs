@@ -34,7 +34,7 @@ import { decodePNG, encodePNG, resize, stats } from './fleet/image.mjs';
 import { kitTransform, kitFit, applyKitFit, compressLeg, splitBelow, transformMesh, concat, weld, simplify, reorder, quantize, bounds, apply, capHoles } from './fleet/geometry.mjs';
 import vm from 'node:vm';
 import { matches, chainFor, motionOut, lightsOut, valueAt } from './fleet/rig.mjs';
-import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, libraryAssets, EXTRA_EXPORTS, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ownModel, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT, PAINT_CREDITS } from './fleet/config.mjs';
+import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, libraryAssets, EXTRA_EXPORTS, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ownModel, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, FAIRING_PLAN, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT, PAINT_CREDITS } from './fleet/config.mjs';
 import { kitLookup, isFreighter } from './fleet/kit-lookup.mjs';
 import { fitInputKey, fitTableJSON, readFitTable } from './fleet/fit-table.mjs';
 import { isCargoDoorBacking, isCargoDoorShell, withoutCargoDoorShells } from './fleet/cargo-doors.mjs';
@@ -153,13 +153,23 @@ function loadLivery(asset) {
     let n = 0; for (const m of json.materials) if (mf[m.name]) { m.pbrMetallicRoughness = { ...(m.pbrMetallicRoughness || {}), baseColorFactor: mf[m.name] }; n++; }
     if (!n) throw new Error(`${asset.selector}: MAT_FIX matched no material`);
   }
+  // LS-477b. The APU outlet was white chrome. Share the static PW core's
+  // dark metal so the two chrome parts don't cost an extra draw.
+  if (asset.selector === 'a223/breeze') {
+    const outlet = json.nodes.find(n => n.name === 'apu.chrome');
+    const core = json.materials.findIndex(m => m.name.includes('PW1500G inner duct and core'));
+    if (!outlet || core < 0) throw new Error('Breeze APU outlet or core material missing');
+    for (const p of json.meshes[outlet.mesh].primitives) p.material = core;
+  }
   // an image's paint corrected (config.mjs TEX_FIX): the corrected PNG appended to the buffer, the image pointed at it
   let binOut = bin, wingPaintImage = -1, originalWing = null;
   for (const tf of [TEX_FIX[asset.selector]].flat().filter(Boolean)) {
     const i = (json.images || []).findIndex(x => x.name === tf.image);
     if (i < 0) throw new Error(`${asset.selector}: TEX_FIX image ${tf.image} not found`);
+    if (tf.on && !json.nodes.some(n => n.name === tf.on && n.mesh !== undefined && json.meshes[n.mesh].primitives.some(p => json.textures[json.materials[p.material]?.pbrMetallicRoughness?.baseColorTexture?.index]?.source === i)))
+      throw new Error(`${asset.selector}: ${tf.on} takes no paint from ${tf.image}`);
     // The fin shares the original sheet with LS-222's wing copy.
-    if (WING_ATLAS_FIX[asset.selector]?.image === tf.image) originalWing = imageBytes(json, binOut, i);
+    if (!originalWing && WING_ATLAS_FIX[asset.selector]?.image === tf.image) originalWing = imageBytes(json, binOut, i);
     const png = decodePNG(imageBytes(json, binOut, i)), ch = png.data.length / (png.w * png.h);
     let n = 0, how = '';
     if (tf.lift) {
@@ -191,6 +201,7 @@ function loadLivery(asset) {
     if (i < 0) throw new Error(`${asset.selector}: wing atlas ${wingAtlas.image} not found`);
     const png = decodePNG(originalWing || imageBytes(json, binOut, i));
     repairA220WingPaint(png);
+    if (asset.selector === 'a223/breeze') DECAL_PAINT.repairBreezeWinglets(png);
     const enc = encodePNG(png);
     // The vertical stabilizer shares these UVs. Give the wing and its moving parts their own copy of the atlas.
     wingPaintImage = json.images.length;
@@ -231,6 +242,7 @@ function geoSignature(L) {
   // A separate wing sheet needs its own group. Sharing that split with Delta
   // would cost it and its reverse bakes a draw even on a single sheet.
   if (L.wingPaintImage >= 0) h.update('separate-wing');
+  if (FAIRING_PLAN[L.asset.selector]) h.update('fairing-from-below');   // (its fairing's place on the sheet is its own)
   const bytes = ai => { const a = json.accessors[ai], bv = json.bufferViews[a.bufferView], o = (bv.byteOffset || 0) + (a.byteOffset || 0); const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type] * a.count * ({ 5126: 4, 5125: 4, 5123: 2 }[a.componentType] || 1); return bin.subarray(o, o + n); };
   for (const n of json.nodes) { if (n.mesh === undefined) continue; h.update(n.name); for (const p of json.meshes[n.mesh].primitives) { for (const k of Object.keys(p.attributes).sort()) h.update(bytes(p.attributes[k])); h.update(bytes(p.indices)); } }
   return h.digest('hex').slice(0, 12);
@@ -528,6 +540,7 @@ async function convertVariant(af, liveries, MO, report) {
   // (GEAR_PAINT: the groups the flat primitives leave, as they'd have been: their UVs still set their slot's grid and
   // their surface their image's budget, so every other part and every image converts as before)
   const shadows = new Map(), flatSlot = ki => liveries.map((L, li) => keyOf(li, L.gearMats[ki])).join('.');
+  const plan = FAIRING_PLAN[ref.asset.selector]; let planned;
   let panesAdded = 0;
   parts.forEach((part, pi) => {
     part.prims.forEach((pr, qi) => {
@@ -535,6 +548,7 @@ async function convertVariant(af, liveries, MO, report) {
       const flat = flatOf.has(`${pi}:${qi}`) ? flatOf.get(`${pi}:${qi}`) : -1, slot = flat >= 0 ? flatSlot(flat) : slot0;
       const shadow = (mi, mesh) => { if (flat >= 0) groupFor(mi, part.internal, slot0, shadows).meshes.push(mesh); };
       let tm = stretched(shiftNear(shifted(transformMesh(pr.mesh, P), shiftOf.get(pi)), part.node.name), pi);
+      if (plan && part.node.name === plan.part) planned = tm;
       const leg = legOf.get(entryOf.get(`${pi}:${qi}`));
       // cockpit glass drawn as a frame with holes (config.mjs COCKPIT_PANES): each hole gets its pane (geometry.mjs capHoles)
       const gm = liveries[0].json.materials[liveries[0].json.meshes[part.node.mesh].primitives[pr.j].material];
@@ -557,6 +571,7 @@ async function convertVariant(af, liveries, MO, report) {
     const mats = e.slot.split('.').map((id, li) => slotMats[li].get(+id));
     const textured = mats.some((m, li) => !!(liveries[li].json.materials[m.k].pbrMetallicRoughness || {}).baseColorTexture);
     let mesh = weld(concat(e.meshes));
+    if (planned && e.names.has(plan.part)) DECAL_PAINT[plan.project](mesh, planned);
     if (!textured) mesh = weld({ ...mesh, uv: null });
     else uvWrapped += wrapStrayUVs(mesh);
     return { ...e, mats, mesh, ...surfaceOf(mesh) };

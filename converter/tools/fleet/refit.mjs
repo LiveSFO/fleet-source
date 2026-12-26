@@ -12,10 +12,15 @@
 //    hundreds of triangles laid on the cowl, in the mesh of the fin, whose picture has free patches for their colours.
 // No draw call and no texture more than the template's, and some 10,000 triangles fewer. The template's own liveries keep
 // the template's files. Everything is in the model's metres: x to starboard, y over the ground, z from the nose.
+// A pair may ask for some of this only: StarFlyer's A320s (LS-486) keep the template's windows and glass; white aerials on a
+// black crown show where they stand, so they go to the photographed places, and the A320neo gets the white satellite dome
+// behind its wing, on a black seat.
 import { OUTLINES, LONG, HIGH } from './trace/klm-logo.mjs';
 
+/** the aerials along StarFlyer's crowns: [the template's place, theirs], alike on JA20MC, JA25MC, JA28MC and JA29MC within 0.15 m */
+const SFJ_AERIALS = { AVA_surface: [[5.839, 5.48], [21.695, 28.125], [24.364, 21.57]] };
 /**
- * By pair ("<type>|<airline>", reverse.mjs):
+ * By pair ("<type>|<airline>", reverse.mjs), each of them left out where the template is right:
  * - panes: the cabin's windows. `materials`: those of their round pieces, the glass and the trim, each with its width and height
  *   against the template's and how far aft and up it sits from the window's middle (m); `row`: the heights they lie between;
  *   `least`: a piece shorter than this (m along the body) is a door's or an exit's little pane and goes; `at`: where the
@@ -23,11 +28,17 @@ import { OUTLINES, LONG, HIGH } from './trace/klm-logo.mjs';
  *   and height against the others', up (m)]
  * - tint: a material's own colour on this airline's (sRGB)
  * - drop: materials whose parts go
- * - small: by material, single pieces no longer than half a metre, by the station of their middle: [where it is, where it
+ * - small: by material, single pieces no longer than 0.8 m, by the station of their middle: [where it is, where it
  *   goes, or null for out]. A piece that stays keeps its height over the crown
+ * - hull, axis: without `glass`, the skin's material and the height its angles are taken round. The aerials are of this skin here,
+ *   so it is measured without its pieces shorter than a metre
  * - dome: a smooth white dome on the crown, over a satellite aerial, in the material `on`: from station `from` to `to`, `half` its width at
  *   the widest and `high` over the crown at the highest, `widest` and `highest` how far along those are; `round`: how the width and the
- *   height fall off, each ahead and behind, and the height across; `rim`: how far up from the skin to the crown its edge stands
+ *   height fall off, each ahead and behind, and the height across; `rim`: how far up from the skin to the crown its edge stands; `seat`: the
+ *   material of the strip under its edge where that isn't the dome's own, `foot` how wide it stands on the skin against the edge; `rough`: how dull its
+ *   paint is, where the material is glossier (a dome's shows no glint in the sun)
+ * - weld: by material, corners onto the skin's nearest where they miss it by less than this (m). One of the library's A320neo's cockpit glass misses the hull's
+ *   opening by 6 mm: a slit through which a lit cabin window of the other side showed at night, a bright speck on a black nose
  * - shut: the skin's open end at the nose's tip is closed (1.5 by 2.7 cm, seen as a pale dot where the paint there is dark)
  * - glass: the flight deck's: its material; `lift`: how far off the skin (m); `skin`: the skin's material; `axis`: the height the outlines' angles are
  *   taken round; `outlines`: rings of [station, degrees from the keel], one side's; the other's are the same
@@ -38,6 +49,13 @@ import { OUTLINES, LONG, HIGH } from './trace/klm-logo.mjs';
  *   the signs on the cowls' inner faces too, within these |x|
  */
 export const REFIT = {
+  // (the dome: fitted to its outline on three photographs, JA29MC's left side (2025), JA28MC's right (2023) and JA28MC's left from behind (2024;
+  // LS-486's card names them): within 3 cm of all three, 5 cm at the edge in the last)
+  'A20N|SFJ': {
+    hull: 'AVA_surface', axis: 4, small: SFJ_AERIALS, weld: { glass_cockpit: 0.01 }, tint: { DefaultWhite_surface: [238, 239, 241] },
+    dome: { on: 'DefaultWhite_surface', seat: 'ac3dmat12_surface', from: 24.59, to: 27.23, half: 0.91, high: 0.375, widest: 0.486, highest: 0.309, round: [[0.628, 1.361], [0.779, 0.754], 0.588], rim: 0.775, foot: 0.96, rough: 0.6 }
+  },
+  'A320|SFJ': { hull: 'AVA_surface', axis: 4, small: SFJ_AERIALS, weld: { glass_cockpit: 0.01 } },
   'E295|KLM': {
     // (PH-NXA's port side and PH-NXE's starboard one agree within 2 cm; trace/profiles/KLM-E295.mjs names the photographs)
     panes: {
@@ -124,6 +142,8 @@ const boxOf = (part, tris) => {
   for (const i of v) { const [x, y, z] = part.pos.subarray(3 * i, 3 * i + 3); box[0] = Math.min(box[0], z); box[1] = Math.max(box[1], z); box[2] = Math.min(box[2], y); box[3] = Math.max(box[3], y); box[4] += x / v.size; }
   return { v, box };
 };
+/** a mesh without its pieces shorter than a metre (aerials) */
+const long = p => ({ pos: p.pos, idx: pieces(p).filter(tris => { const { box } = boxOf(p, tris); return box[1] - box[0] >= 1; }).flatMap(tris => tris.flatMap(t => [p.idx[t], p.idx[t + 1], p.idx[t + 2]])) });
 const keepOnly = (part, tris) => { part.idx = tris.flatMap(t => [part.idx[t], part.idx[t + 1], part.idx[t + 2]]); };
 
 /** the cabin's panes and trims to their stations; returns how many went and the furthest a pane moved */
@@ -149,11 +169,21 @@ function slide(part, o, half) {
 function tidy(part, list, crown) {
   const keep = []; let found = 0;
   for (const tris of pieces(part)) {
-    const { v, box } = boxOf(part, tris), z = (box[0] + box[1]) / 2, [, to] = (box[1] - box[0] < 0.5 && box[2] > 3 && list.find(q => Math.abs(q[0] - z) < 0.03)) || [];
+    const { v, box } = boxOf(part, tris), z = (box[0] + box[1]) / 2, [, to] = (box[1] - box[0] < 0.8 && box[2] > 3 && list.find(q => Math.abs(q[0] - z) < 0.03)) || [];
     if (to !== undefined) found++; if (to === null) continue;
     keep.push(...tris); if (to) { const up = crown(to) - crown(z); for (const i of v) { part.pos[3 * i + 1] += up; part.pos[3 * i + 2] += to - z; } }
   }
   if (found) keepOnly(part, keep); return found;
+}
+
+/** a part's corners onto the skin's nearest where they miss it by less than `within` (m); returns how many moved */
+function weld(part, skin, within) {
+  const used = [...new Set(skin.idx)]; let moved = 0;
+  for (let i = 0; i < part.pos.length; i += 3) {
+    let best = within, at = -1; for (const k of used) { const d = Math.hypot(skin.pos[3 * k] - part.pos[i], skin.pos[3 * k + 1] - part.pos[i + 1], skin.pos[3 * k + 2] - part.pos[i + 2]); if (d < best) { best = d; at = k; } }
+    if (at >= 0 && best > 1e-4) { part.pos.set(skin.pos.subarray(3 * at, 3 * at + 3), i); moved++; }
+  }
+  return moved;
 }
 
 /** the skin's open end at the nose's tip closed with a fan over its ring (`more`: the skin's own corners stay as they are); returns how many faces that took */
@@ -166,22 +196,23 @@ function shut(part) {
 
 /** the skin's height over a station and an |x| */
 const roofAt = cut => (z, x) => { let best = NaN; for (const [a, b] of cut(z, 1)) if ((a[0] <= x) !== (b[0] <= x)) { const y = a[1] + (x - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); if (!(best >= y)) best = y; } return best; };
-/** a dome on the crown: a net from end to end and rim to rim, and a strip from its rim in under it down to the skin; returns its faces */
-function dome(part, o, roof, rows, cols) {
-  const along = Array.from({ length: rows + 1 }, (_, i) => (1 - Math.cos(Math.PI * i / rows)) / 2), fall = (t, top, [ahead, behind]) => (t < top ? (1 - ((top - t) / top) ** 2) ** ahead : (1 - ((t - top) / (1 - top)) ** 2) ** behind), was = part.idx.length;
+/** a dome on the crown: a net from end to end and rim to rim, and a strip from its rim in under it down to the skin (in the part `seat`); returns its faces */
+function dome(part, o, over, rows, cols, seat = part) {
+  const roof = (z, x) => over(z, Math.max(1e-6, x));   // (off the middle line by a hair: the halves of a skin meet there)
+  const along = Array.from({ length: rows + 1 }, (_, i) => (1 - Math.cos(Math.PI * i / rows)) / 2), fall = (t, top, [ahead, behind]) => (t < top ? (1 - ((top - t) / top) ** 2) ** ahead : (1 - ((t - top) / (1 - top)) ** 2) ** behind), foot = o.foot || 0.88, faces = () => (part.idx.length + (seat === part ? 0 : seat.idx.length)) / 3, was = faces();
   const ribs = along.map(t => { const z = o.from + (o.to - o.from) * t, w = o.half * fall(t, o.widest, o.round[0]), crown = roof(z, 0), skin = roof(z, w); return { z, w, rim: skin + o.rim * (crown - skin), top: crown + o.high * fall(t, o.highest, o.round[1]) }; });
-  const net = (points, out) => {   // (rows of points; a corner's normal is its faces' mean, turned the way `out` says)
+  const net = (into, points, out) => {   // (rows of points; a corner's normal is its faces' mean, turned the way `out` says)
     const at = points.map(row => row.map(p => { const key = p.map(v => v.toFixed(5)).join(); return { p, key }; })), sum = new Map(), faces = [];
     for (let i = 0; i + 1 < at.length; i++) for (let j = 0; j + 1 < at[i].length; j++) for (const f of [[at[i][j], at[i + 1][j], at[i][j + 1]], [at[i][j + 1], at[i + 1][j], at[i + 1][j + 1]]]) {
       const [a, b, c] = f.map(q => q.p), u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]); let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (Math.hypot(...n) < 1e-9) continue;
       if (n.reduce((s, v, k) => s + v * out(a)[k], 0) < 0) n = n.map(v => -v); faces.push(f); for (const q of f) { const m = sum.get(q.key) || sum.set(q.key, [0, 0, 0]).get(q.key); n.forEach((v, k) => { m[k] += v; }); }
     }
-    const seat = new Map(), pos = [], nor = [], first = part.pos.length / 3, idx = faces.flat().map(q => { if (!seat.has(q.key)) { const n = sum.get(q.key), m = Math.hypot(...n); seat.set(q.key, first + pos.length / 3); pos.push(...q.p); nor.push(...n.map(v => v / m)); } return seat.get(q.key); }), from = part.idx.length;
-    part.pos = Float64Array.from([...part.pos, ...pos]); part.nor = Float64Array.from([...part.nor, ...nor]); part.idx = [...part.idx, ...idx]; wind(part, from);
+    const seen = new Map(), pos = [], nor = [], first = into.pos.length / 3, idx = faces.flat().map(q => { if (!seen.has(q.key)) { const n = sum.get(q.key), m = Math.hypot(...n); seen.set(q.key, first + pos.length / 3); pos.push(...q.p); nor.push(...n.map(v => v / m)); } return seen.get(q.key); }), from = into.idx.length;
+    into.pos = Float64Array.from([...into.pos, ...pos]); into.nor = Float64Array.from([...into.nor, ...nor]); into.idx = [...into.idx, ...idx]; wind(into, from);
   };
-  net(ribs.map(r => Array.from({ length: cols + 1 }, (_, j) => { const v = Math.sin(Math.PI * (j / cols - 0.5)); return [v * r.w, r.rim + (r.top - r.rim) * Math.max(0, 1 - v * v) ** o.round[2], r.z]; })), () => [0, 1, 0]);
-  for (const side of [-1, 1]) net(ribs.map(r => [[side * r.w, r.rim, r.z], [side * r.w * 0.88, roof(r.z, r.w * 0.88) - 0.01, r.z]]), () => [side, -1, 0]);
-  return (part.idx.length - was) / 3;
+  net(part, ribs.map(r => Array.from({ length: cols + 1 }, (_, j) => { const v = Math.sin(Math.PI * (j / cols - 0.5)); return [v * r.w, r.rim + (r.top - r.rim) * Math.max(0, 1 - v * v) ** o.round[2], r.z]; })), () => [0, 1, 0]);
+  for (const side of [-1, 1]) net(seat, ribs.map(r => [[side * r.w, r.rim, r.z], [side * r.w * foot, roof(r.z, r.w * foot) - 0.01, r.z]]), () => [side, -1, 0]);
+  return faces() - was;
 }
 
 /** where a ring of points crosses a level: its least and greatest station there */
@@ -249,26 +280,10 @@ function lay(into, cowls, side, shapes, within, lift, uvOf, face = 1) {
   into.pos = Float64Array.from(add.pos); into.nor = Float64Array.from(add.nor); into.uv = Float64Array.from(add.uv); wind(into, was); return (idx.length - was) / 3;
 }
 
-/**
- * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
- * @param {any} o the pair's entry in REFIT @param {{ g: any, bin: Buffer }} full the full model, whose skin and cowls both twins are laid on
- * @param {boolean} [lite] the lite twin: coarser glass
- * @returns {{ bin: Buffer, parts: number, faces: number, gone: number, most: number, marks: number }} the new geometry file; the parts and
- *   the faces it has fewer; the panes left out, the furthest one moved (m), the marks' faces
- */
-export function refit(g, bin, MO, o, full, lite = false) {
-  const parts = read(g, bin, MO), solid = full.g === g ? parts : read(full.g, full.bin, MO), cut = sections(solid.find(p => p.material === o.glass.skin)), before = parts.reduce((s, p) => s + p.idx.length / 3, 0), touched = new Set();
-  let gone = 0, most = 0, marks = 0; const half = halfAt(cut);
-  // (the skin and the cowls as they were: the twin that is the full model itself is changed below)
-  const cowls = solid.filter(p => p.material === o.marks.on && p.still).map(p => ({ pos: p.pos.slice(), nor: p.nor.slice(), idx: p.idx.slice() }));
-  for (const p of parts) if (o.panes.materials[p.material] && p.still) { const r = slide(p, o.panes, half); gone += r.gone; most = Math.max(most, r.most); touched.add(p); }
-  const crown = z => skinFrom(cut, o.glass.axis)(z, 179.9, 1)[1];
-  for (const [name, list] of Object.entries(o.small || {})) { let found = 0; for (const p of parts) if (p.material === name && p.still) { const n = tidy(p, list, crown); if (n) touched.add(p); found += n; } if (!found && !lite) throw new Error(`refit: none of ${name}'s small pieces found`); }
-  if (o.shut) { if (!shut(parts.find(p => p.material === o.glass.skin && p.still)) && !lite) throw new Error('refit: no open end at the nose'); }
-  if (o.dome) { const on = parts.find(p => p.material === o.dome.on && p.still); dome(on, o.dome, roofAt(cut), lite ? 10 : 24, lite ? 8 : 18); touched.add(on); }
-  const deck = parts.find(p => p.material === o.glass.material); glaze(deck, o.glass, skinFrom(cut, o.glass.axis), lite ? 8 : 20, lite ? 3 : 8); touched.add(deck);
-  const M = o.marks, into = parts.find(p => p.material === M.into), tf = g.materials[into.prim.material].pbrMetallicRoughness.baseColorTexture.extensions.KHR_texture_transform, k = (M.aft - M.fore) / LONG;
-  const uvOf = patch => [0, 1].map(c => (patch[c] / M.size[c] - tf.offset[c]) / tf.scale[c]);
+/** the airline's mark, the red line and its signs on the engines' cowls; returns their faces */
+function brand(g, parts, cowls, M, touched) {
+  const into = parts.find(p => p.material === M.into), tf = g.materials[into.prim.material].pbrMetallicRoughness.baseColorTexture.extensions.KHR_texture_transform, k = (M.aft - M.fore) / LONG;
+  let marks = 0; const uvOf = patch => [0, 1].map(c => (patch[c] / M.size[c] - tf.offset[c]) / tf.scale[c]);
   for (const side of [-1, 1]) {
     // (the word goes up along the cowl, which leans in above its middle: a height there is less than the way up to it)
     const face = cowls.map(sections), z = (M.fore + M.aft) / 2, out = y => Math.max(...face.map(c => halfAt(c)(z, y, side)).filter(x => x > 0)), way = [[0, M.foot]];
@@ -279,9 +294,33 @@ export function refit(g, bin, MO, o, full, lite = false) {
     const danger = [...line, ...M.signs.rings.map(P => [P, M.signs.ink])]; marks += lay(into, cowls, side, [...word, ...danger], [M.beyond, Infinity], M.lift, uvOf);
     if (M.inner) marks += lay(into, cowls, side, danger, M.inner, M.lift, uvOf, -1);
   }
-  touched.add(into);
-  const lost = parts.filter(p => o.drop.includes(p.material)); if (!lost.length) throw new Error('refit: nothing to drop');
+  touched.add(into); return marks;
+}
+
+/**
+ * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
+ * @param {any} o the pair's entry in REFIT @param {{ g: any, bin: Buffer }} full the full model, whose skin and cowls both twins are laid on
+ * @param {boolean} [lite] the lite twin: coarser glass
+ * @returns {{ bin: Buffer, parts: number, faces: number, gone: number, most: number, marks: number }} the new geometry file; the parts and
+ *   the faces it has fewer; the panes left out, the furthest one moved (m), the marks' faces
+ */
+export function refit(g, bin, MO, o, full, lite = false) {
+  const parts = read(g, bin, MO), solid = full.g === g ? parts : read(full.g, full.bin, MO), skin = solid.find(p => p.material === (o.hull || o.glass.skin) && (!o.hull || p.still)), cut = sections(o.hull ? long(skin) : skin), axis = o.axis || o.glass.axis, before = parts.reduce((s, p) => s + p.idx.length / 3, 0), touched = new Set();
+  let gone = 0, most = 0, marks = 0; const half = halfAt(cut);
+  // (the skin and the cowls as they were: the twin that is the full model itself is changed below)
+  const cowls = o.marks ? solid.filter(p => p.material === o.marks.on && p.still).map(p => ({ pos: p.pos.slice(), nor: p.nor.slice(), idx: p.idx.slice() })) : [];
+  if (o.panes) for (const p of parts) if (o.panes.materials[p.material] && p.still) { const r = slide(p, o.panes, half); gone += r.gone; most = Math.max(most, r.most); touched.add(p); }
+  const crown = z => skinFrom(cut, axis)(z, 179.9, 1)[1];
+  for (const [name, list] of Object.entries(o.small || {})) { let found = 0; for (const p of parts) if (p.material === name && p.still) { const n = tidy(p, list, crown); if (n) touched.add(p); found += n; } if (!found && !lite) throw new Error(`refit: none of ${name}'s small pieces found`); }
+  for (const [name, within] of Object.entries(o.weld || {})) { const own = parts.find(p => p.material === o.hull && p.still); let n = 0; for (const p of parts) if (p.material === name && p.still) { const k = weld(p, own, within); if (k) touched.add(p); n += k; } if (!n && !lite) throw new Error(`refit: ${name} misses no corner of the skin`); }
+  if (o.shut) { if (!shut(parts.find(p => p.material === o.glass.skin && p.still)) && !lite) throw new Error('refit: no open end at the nose'); }
+  if (o.dome) { const [on, seat] = [o.dome.on, o.dome.seat || o.dome.on].map(m => parts.find(p => p.material === m && p.still)); dome(on, o.dome, roofAt(cut), lite ? 10 : 24, lite ? 8 : 18, seat); touched.add(on); touched.add(seat); if (o.dome.rough) g.materials[on.prim.material].pbrMetallicRoughness.roughnessFactor = o.dome.rough; }
+  if (o.glass) { const deck = parts.find(p => p.material === o.glass.material); glaze(deck, o.glass, skinFrom(cut, axis), lite ? 8 : 20, lite ? 3 : 8); touched.add(deck); }
+  if (o.marks) marks = brand(g, parts, cowls, o.marks, touched);
+  const lost = parts.filter(p => o.drop && o.drop.includes(p.material)); if (o.drop && !lost.length) throw new Error('refit: nothing to drop');
   for (const [name, rgb] of Object.entries(o.tint || {})) for (const m of g.materials.filter(x => x.name === name)) m.pbrMetallicRoughness.baseColorFactor = [...rgb.map(v => +((v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).toFixed(4)), 1];
+  // (a part that shares a changed one's corners, as a split leaves it, gets a set of its own: else the whole of the old one would stay for it)
+  const shared = new Set([...touched].flatMap(p => Object.values(p.prim.attributes))); for (const p of parts) if (Object.values(p.prim.attributes).some(a => shared.has(a))) touched.add(p);
   const out = write(g, bin, MO, parts, touched, lost), left = g.nodes.reduce((s, n) => s + ('mesh' in n ? g.accessors[g.meshes[n.mesh].primitives[0].indices].count / 3 : 0), 0);
   return { bin: out, parts: lost.length, faces: before - left, gone, most, marks };
 }
