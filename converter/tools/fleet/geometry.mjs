@@ -319,7 +319,9 @@ export function capHoles(mesh) {
     for (const i of l) { pos.push(...P(i)); nrm.push(...n); if (uv) uv.push(0, 0); }
     for (let i = 0; i < l.length; i++) { const a = base + 1 + i, b = base + 1 + (i + 1) % l.length; if (flip) idx.push(base, b, a); else idx.push(base, a, b); }
   }
-  return { mesh: { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: uv ? new Float32Array(uv) : null, idx: new Uint32Array(idx) }, panes: holes.length };
+  // (the panes alone too, for a frame that is drawn in a colour of its own: hull-737.mjs)
+  const from = mesh.pos.length / 3, glass = { pos: Float32Array.from(pos.slice(3 * from)), nrm: Float32Array.from(nrm.slice(3 * from)), uv: uv ? Float32Array.from(uv.slice(2 * from)) : null, idx: Uint32Array.from(idx.slice(mesh.idx.length), i => i - from) };
+  return { mesh: { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: uv ? new Float32Array(uv) : null, idx: new Uint32Array(idx) }, panes: holes.length, glass };
 }
 
 /** several meshes as one (all with UVs or none: a missing set is zero-filled) */

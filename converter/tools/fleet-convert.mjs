@@ -33,7 +33,7 @@ import { readGLB, accessor, imageBytes, meshopt, MeshoptPacker } from './fleet/g
 import { decodePNG, encodePNG, resize, stats } from './fleet/image.mjs';
 import { kitTransform, kitFit, applyKitFit, compressLeg, splitBelow, transformMesh, concat, weld, simplify, reorder, quantize, bounds, apply, capHoles } from './fleet/geometry.mjs';
 import vm from 'node:vm';
-import { matches, chainFor, motionOut, lightsOut, valueAt } from './fleet/rig.mjs';
+import { matches, chainFor, inOrder, motionOut, lightsOut, valueAt, withoutRudder } from './fleet/rig.mjs';
 import { BATCH, EXCLUDE_AIRFRAMES, convertibleSelector, libraryAssets, EXTRA_EXPORTS, SPECIAL, IATA_ICAO, INTERIOR_TEXTURES, HIDDEN_NODES, DETENTS, TEX, GEO, PACKAGE_INFO, ownModel, ENGINE_FIX, GEAR_FIX, STRETCH_FIX, FIN_FIX, COCKPIT_PANES, DROP_FINISH, TEX_FIX, FAIRING_PLAN, MAT_FIX, WING_ATLAS_FIX, GEAR_PAINT, PAINT_CREDITS } from './fleet/config.mjs';
 import { kitLookup, isFreighter } from './fleet/kit-lookup.mjs';
 import { fitInputKey, fitTableJSON, readFitTable } from './fleet/fit-table.mjs';
@@ -41,6 +41,8 @@ import { isCargoDoorBacking, isCargoDoorShell, withoutCargoDoorShells } from './
 import { completeControls, finDecal } from './fleet/flight-controls.mjs';
 import { repairA220WingPaint } from './fleet/wing-paint.mjs';
 import * as DECAL_PAINT from './fleet/decal-paint.mjs';
+import { mendHull } from './fleet/hull-737.mjs';
+import { hullPaint } from './fleet/paint-737.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -128,6 +130,14 @@ function licenceOf(evidence) {
 }
 
 /* ---------------- one livery's GLB ---------------- */
+/** another of the library's models, as it is there: { json, bin } */
+function libraryModel(selector) {
+  const asset = libraryAssets(handoff).find(a => a.selector === selector);
+  if (!asset) throw new Error(`${selector}: not in the library's records`);
+  const buf = fs.readFileSync(path.join(LIB, asset.glb));
+  if (asset.sha256 && sha(buf) !== asset.sha256) throw new Error(`${asset.glb}: sha256 differs from the handoff manifest`);
+  return readGLB(buf);
+}
 function loadLivery(asset) {
   const f = path.join(LIB, asset.glb), buf = fs.readFileSync(f);
   if (asset.sha256 && sha(buf) !== asset.sha256) throw new Error(`${asset.glb}: sha256 differs from the handoff manifest`);
@@ -163,8 +173,9 @@ function loadLivery(asset) {
   }
   // an image's paint corrected (config.mjs TEX_FIX): the corrected PNG appended to the buffer, the image pointed at it
   let binOut = bin, wingPaintImage = -1, originalWing = null;
-  for (const tf of [TEX_FIX[asset.selector]].flat().filter(Boolean)) {
-    const i = (json.images || []).findIndex(x => x.name === tf.image);
+  // (and the 737s' mends, one function a picture, after it: paint-737.mjs, LS-501)
+  for (const tf of [TEX_FIX[asset.selector], hullPaint(asset.selector)].flat().filter(Boolean)) {
+    const i = typeof tf.image === 'number' ? (json.images?.[tf.image] ? tf.image : -1) : (json.images || []).findIndex(x => x.name === tf.image);   // (by its place where two have the same name)
     if (i < 0) throw new Error(`${asset.selector}: TEX_FIX image ${tf.image} not found`);
     if (tf.on && !json.nodes.some(n => n.name === tf.on && n.mesh !== undefined && json.meshes[n.mesh].primitives.some(p => json.textures[json.materials[p.material]?.pbrMetallicRoughness?.baseColorTexture?.index]?.source === i)))
       throw new Error(`${asset.selector}: ${tf.on} takes no paint from ${tf.image}`);
@@ -182,10 +193,10 @@ function loadLivery(asset) {
       how = 'lifted';
     }
     if (tf.repair) {   // (a named repair, decal-paint.mjs: F-29's decal)
-      const fn = DECAL_PAINT[tf.repair];
+      const fn = typeof tf.repair === 'function' ? tf.repair : DECAL_PAINT[tf.repair];
       if (typeof fn !== 'function') throw new Error(`${asset.selector}: TEX_FIX repair ${tf.repair} not in decal-paint.mjs`);
-      n = fn(png); how = tf.repair + ':';
-      if (!n) throw new Error(`${asset.selector}: TEX_FIX repair ${tf.repair} changed nothing`);
+      n = fn(png, { json, bin: binOut, image: i, sister: libraryModel }); how = (tf.repair.name || tf.repair) + ':';   // (the model with it, and a reader of the library's others: LS-501's lay their paint by its faces)
+      if (!n) throw new Error(`${asset.selector}: TEX_FIX repair ${tf.repair.name || tf.repair} changed nothing`);
     }
     const enc = encodePNG(png);
     json.bufferViews.push({ buffer: 0, byteOffset: binOut.length, byteLength: enc.length });
@@ -259,7 +270,8 @@ function matKey(L, k) {
     mr: img(texOf(L.json, pbr.metallicRoughnessTexture)), n: img(texOf(L.json, m.normalTexture)), e: (m.emissiveFactor || [0, 0, 0]).map(r4),
     cc: cc ? [r4(cc.clearcoatFactor || 0), r4(cc.clearcoatRoughnessFactor || 0)] : null, a: m.alphaMode || 'OPAQUE', ac: m.alphaCutoff, ds: !!m.doubleSided,
     g: !!(m.extras && m.extras.cockpitGlazing), w: !!(m.extras && m.extras.cabinWindow && !pbr.baseColorTexture),
-    ...(m.extras && m.extras.cabinWindow && m.emissiveTexture ? { cm: img(texOf(L.json, m.emissiveTexture)) } : {})   // a cabin-window mask (737 MAX)
+    ...(m.extras && m.extras.cabinWindow && m.emissiveTexture ? { cm: img(texOf(L.json, m.emissiveTexture)) } : {}),   // a cabin-window mask (737 MAX)
+    ...(m.extras && m.extras.apart ? { x: m.extras.apart } : {})   // kept apart, for the liveries that do without it (hull-737.mjs)
   });
 }
 
@@ -367,7 +379,8 @@ async function convertVariant(af, liveries, MO, report) {
   const ref = liveries[0], { json, bin, rig } = ref;
   // the rig is the airframe's: every livery of a variant must carry the same motions
   for (const L of liveries.slice(1)) if (JSON.stringify(L.rig.motions) !== JSON.stringify(rig.motions)) log(`  ! ${L.asset.selector}: rig motions differ from ${ref.asset.selector}; using the first`);
-  const motions = rig.motions || [];
+  const motions = inOrder(withoutRudder(rig.motions || []));
+  if (motions.length < (rig.motions || []).length) log(`  the rudder's hinge left out: the page would turn it with the flaps`);
   const internalIds = new Set(rig.gearInternalPartIds || []), internalNames = new Set(rig.gearInternalParts || []);
   const imgName = i => (i >= 0 ? json.images[i].name : '');
 
@@ -433,6 +446,9 @@ async function convertVariant(af, liveries, MO, report) {
       node, prims: readPrimitives(json, bin, json.meshes[node.mesh].primitives)
     }));
   });
+  // the 737s' hulls, mended for every airline on them (hull-737.mjs, LS-501): after the fit, which is kept by the library's geometry
+  const hull = mendHull(af, parts, liveries);
+  if (hull) for (const note of hull.notes) log(`  ${note}`);
   if (ref.asset.selector === 'a223/air-canada') {
     // C-GJYE and C-GNAM. Centre 0.19 H ahead of the aft root and 0.34 H
     // above it. Outer diameter 0.47 H, H = 6.32 m in this frame.
@@ -552,7 +568,12 @@ async function convertVariant(af, liveries, MO, report) {
       const leg = legOf.get(entryOf.get(`${pi}:${qi}`));
       // cockpit glass drawn as a frame with holes (config.mjs COCKPIT_PANES): each hole gets its pane (geometry.mjs capHoles)
       const gm = liveries[0].json.materials[liveries[0].json.meshes[part.node.mesh].primitives[pr.j].material];
-      if (COCKPIT_PANES.has(af) && gm && gm.extras && gm.extras.cockpitGlazing) { const c = capHoles(tm); if (c.panes) { tm = c.mesh; panesAdded += c.panes; } }
+      if (COCKPIT_PANES.has(af) && gm && gm.extras && gm.extras.cockpitGlazing) {
+        const c = capHoles(tm); panesAdded += c.panes;
+        // (on the 737s the frame itself is a part of its own, in its own colour: LS-501)
+        if (c.panes && hull) { const e = groupFor(part.mi, part.internal, liveries.map((L, li) => keyOf(li, hull.frame[li])).join('.')); e.meshes.push(tm); e.names.add(part.node.name + ' frame'); tm = c.glass; }
+        else if (c.panes) tm = c.mesh;
+      }
       if (leg && wowOf.has(leg)) {
         const [lo, hi] = splitBelow(tm, leg.cut);
         if (hi) { const e = groupFor(part.mi, part.internal, slot); e.meshes.push(hi); e.names.add(part.node.name); shadow(part.mi, hi); }
@@ -672,7 +693,7 @@ async function convertVariant(af, liveries, MO, report) {
       if (isCargoDoorBacking(key, {
         name: material.name, alpha: material.alphaMode || 'OPAQUE',
         map: pbr.baseColorTexture?.index ?? -1, color: pbr.baseColorFactor || [1, 1, 1, 1]
-      })) backing.add(i);
+      }) || hull?.without(L.asset.selector, material)) backing.add(i);
     }
     // the images this livery's kept materials use
     const used = new Map();   // image index → { paint, area (m² of surface), uv (share of the image those surfaces use) }
@@ -715,7 +736,7 @@ async function convertVariant(af, liveries, MO, report) {
     if (FORCE_CODEC) for (const t of tex.values()) if (!t.flat) t.codec = FORCE_CODEC;   // after sizing: same sizes as today
     const encs = await pool([...tex.entries()].filter(([, t]) => !t.flat), JOBS, async ([i, t]) => {
       if (TEXMODE === 'none') return [i, null, null];
-      const minPsnr = t.paint ? TEX.etc1sPsnrPaint : TEX.etc1sPsnrOther;
+      const minPsnr = t.paint ? TEX.paintFloor[L.asset.selector] || TEX.etc1sPsnrPaint : TEX.etc1sPsnrOther;
       const key = sha(Buffer.concat([Buffer.from(t.hash), Buffer.from(JSON.stringify([t.w, t.h, t.codec, t.alpha, TEXMODE, TEX.uastc, TEX.etc1s, minPsnr]))])).slice(0, 24);
       const img = () => resize(decodePNG(imageBytes(t.src[0], t.src[1], t.src[2])), t.w, t.h, true);   // only when not cached
       if (TEXMODE === 'png') { const f = path.join(CACHE, 'ktx', key + '.png'); if (!fs.existsSync(f)) fs.writeFileSync(f, encodePNG(img(), t.alpha)); return [i, put('t', '.png', fs.readFileSync(f), false), 'image/png']; }

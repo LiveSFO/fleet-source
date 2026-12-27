@@ -6,7 +6,7 @@
 // stand on the closed skin, 5 to 15 mm proud; those where no window belongs become plugs, a mesh of their own in the skin's
 // colour. The model gets its own copy of the geometry file (as pylon.mjs does), and so does its lite twin.
 // Qantas's A321XLRs (LS-413, main's review; VH-OGA, both sides) have none right behind the front door, then 22, the exits, 12, one in
-// the sealed door behind the wing and 13.
+// the sealed door behind the wing and 13. Aer Lingus's A321neos (LS-463: EI-LRH left, EI-XLV right) have the same.
 import { paintMaterial } from './nacelle.mjs';
 /**
  * By pair, in metres on the template: `copy`, the panes, both sides' or one's (a third entry of `z`, 'port' or 'right'), whose stations aft of the nose
@@ -27,6 +27,10 @@ export const PANES = {
   'A21N|QFA': {
     copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [25.7, 26.4], by: [-0.015, 0.0025, 0.867] }],
     plug: [[6, 6.4], [26.3, 27.9]], colour: '#f4f5f6'
+  },
+  'A21N|EIN': {
+    copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [25.7, 26.4], by: [-0.015, 0.0025, 0.867] }],
+    plug: [[6, 6.4], [26.3, 27.9]], colour: '#eef0f2'
   },
   // (LS-485: each airline's own rows, as its photographs have them; the stations are the library's, up to 0.8 m further back)
   'B789|ANA': { out: [[16.8, 17.2, 'port']] },
@@ -50,6 +54,10 @@ export const PANES = {
   // (LS-486: Solaseed Air's 737-800s have 42 windows on the left and 43 on the right, one and two more by the aft door than the library's; Skymark's one more ahead on the left)
   'B738|SNJ': AFT_737, 'B738|SKY': { copy: [{ z: [6.9, 7.2, 'port'], by: [0.001, 0, -0.508] }, ...AFT_737.copy] }
 };
+// (LS-415, TUI's: its 737-800s' windows as Skymark's; on its 787-9s one is closed off ahead of the second door and two ahead of the last, on its 787-8s one ahead of the last)
+Object.assign(PANES, { 'B738|TOM': PANES['B738|SKY'], 'B789|TOM': { out: [[16.8, 17.2], [47.5, 48.6]] }, 'B788|TOM': { out: [[41.9, 42.3]] } });
+// (LS-417, Jet2's: its silver 737-800s' windows as Skymark's; its A321neos' as Wizz Air's, but for 13 aft of the door behind the wing)
+Object.assign(PANES, { 'B738|EXS': PANES['B738|SKY'], 'A21N|EXS': { copy: PANES['A21N|WZZ'].copy.slice(0, 2), plug: [[26.3, 27.9]], back: 0.045, colour: '#f0f1f3' } });
 /** the geometry file again, view by view (4-byte aligned), those in `now` (a view's index → its bytes) as they are now, and their places in the fallback buffer */
 export function refile(g, bin, MO, now) {
   const parts = []; let size = 0, fsize = 0;
@@ -86,7 +94,13 @@ const LOWER_BLADE = material => ({ material, x: [16.8, 18.2], y: [2.8, 3.83], z:
 export const FITTINGS = { 'B738|SNJ': [...DOOR_737, LOWER_BLADE('AAL_')], 'B738|SKY': [...DOOR_737, LOWER_BLADE('AAL_')], 'B737|ADO': [...DOOR_700, LOWER_BLADE('UAL-2019_surface.001')],
   'B38M|SKY': [{ material: 'DefaultWhite_surface', x: [1.7, 1.95], y: [2.8, 3.3], z: [6.95, 7.35] }, { material: '737-9_surface', y: [2.85, 3.28], z: [6.98, 7.33] },
     { material: 'DefaultWhite_surface', x: [1.5, 1.7], y: [3.6, 3.85], z: [31.55, 32.2] }, { material: '737-9_surface', y: [3.6, 3.85], z: [31.5, 32.2] },
-    { material: '737-9_surface', y: [3.4, 4.1], z: [31.37, 31.64, 'port'], away: [1683 / 2048, 408 / 2048, 1695 / 2048, 440 / 2048], slip: [-30 / 2048, 0] }] };
+    { material: '737-9_surface', y: [3.4, 4.1], z: [31.37, 31.64, 'port'], away: [1683 / 2048, 408 / 2048, 1695 / 2048, 440 / 2048], slip: [-30 / 2048, 0] }],
+  // (LS-463: the library's A320 has the V2500's probe on its cowls, pale on Aer Lingus's teal, whose CFM56s have none; and the A321neo's front aerial lies on the texels of its title, the "in" of
+  // "Lingus": it reads the white 1.6 m behind the shamrock instead)
+  'A320|EIN': [{ material: 'ac3dmat1_surface', x: [4.7, 6.85], y: [1.4, 1.6], z: [11.85, 12.06] }],
+  'A21N|EIN': [{ material: 'AAL_surface', y: [5.9, 6.4], z: [7.05, 7.55], away: [460 / 2048, 153 / 2048, 522 / 2048, 178 / 2048], slip: [150 / 2048, 0] }] };
+// (TUI's two are drawn on LS-501's mended hulls, whose doors, hinges, ports, holes and bars are right: the 737-800 needs nothing moved, nor does Jet2's (LS-417), on the MAX only the aft doors' handles go, as on Skymark's: its paint has them)
+Object.assign(FITTINGS, { 'B38M|TOM': FITTINGS['B38M|SKY'].slice(2, 4) });
 /** @param {any} g the glTF (changed in place) @param {Buffer} bin @param {any} MO meshopt() @param {{ material: string, z: any[], y?: number[], x?: number[], by?: number[], lean?: number, away?: number[], slip?: number[] }[]} plan
  *  @returns {{ bin: Buffer, corners: number, closed: number, gone: number } | null} the new geometry file, the corners moved, the openings closed and the faces taken out; null where a part, an opening or a face isn't there */
 export function moveFittings(g, bin, MO, plan) {

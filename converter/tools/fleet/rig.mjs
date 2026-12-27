@@ -7,6 +7,13 @@
 import { apply, rotate } from './geometry.mjs';
 
 const r4 = v => Math.round(v * 1e4) / 1e4;
+/**
+ * LS-512. The rig's motions but the rudder's hinge that the library's 737-800 has under "slats", which the page drives with the flaps: it flew its approaches with the rudder
+ * 29° out. The page turns no rudder, so the hinge is left out and the rudder stands as part of the fin, as on the library's other hulls.
+ */
+export const withoutRudder = motions => motions.filter(m => !(m.control === 'slats' && m.targets?.length && m.targets.every(t => /rudder/i.test(t))));
+/** F-221: every motion's table from its lowest input up. A few of the library's are written from the top down (libmodel.js `rising`, for the models served before) @param {any[]} motions */
+export const inOrder = motions => motions.map(m => (m.interpolation?.some((p, i, t) => i && p[0] < t[i - 1][0]) ? { ...m, interpolation: [...m.interpolation].sort((p, q) => p[0] - q[0]) } : m));
 export const matches = (m, x) => (m.targetPartIds ? m.targetPartIds.includes(x.sourcePartId) : m.model === x.sourceModel && (m.targets || []).includes(x.sourceName));
 
 const defOf = m => JSON.stringify([m.control, m.type, m.property, m.axis, m.center, m.factor, m.offset, m.interpolation, m.min, m.max, m.inputScale, m.spinDirection]);

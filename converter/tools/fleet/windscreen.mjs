@@ -6,7 +6,10 @@
  * By pair: the sister model the panes and their frame come from, and how much lighter than its grey the frame is, to the hull's white (`own`, times its picture's red,
  * green and blue). Air Canada's band stays: the field round its windows is black, posts and all
  */
-export const WINDSCREEN = { 'A333|SWR': { from: 'a332-ge-aer-lingus', own: [247 / 215, 248 / 215, 247 / 215] } };
+export const WINDSCREEN = {
+  'A333|SWR': { from: 'a332-ge-aer-lingus', own: [247 / 215, 248 / 215, 247 / 215] },
+  'A333|EIN': { from: 'a332-ge-aer-lingus', own: [238 / 215, 240 / 215, 242 / 215] }
+};
 const packed = v => v.extensions.EXT_meshopt_compression;
 const glazed = x => x.nodes.filter(n => 'mesh' in n && /^windshield/.test(material(x, n).name)), prim = (x, n) => x.meshes[n.mesh].primitives[0], material = (x, n) => x.materials[prim(x, n).material];
 const placed = n => JSON.stringify([n.translation, n.rotation, n.scale, n.matrix]);

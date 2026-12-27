@@ -14,11 +14,14 @@
 // the template's files. Everything is in the model's metres: x to starboard, y over the ground, z from the nose.
 // A pair may ask for some of this only: StarFlyer's A320s (LS-486) keep the template's windows and glass; white aerials on a
 // black crown show where they stand, so they go to the photographed places, and the A320neo gets the white satellite dome
-// behind its wing, on a black seat.
+// behind its wing, on a black seat. Aer Lingus's A320s, A321neos and A330-300s (LS-463) likewise: their aerials, and the dome that
+// each of its A321neos and A330s has.
 import { OUTLINES, LONG, HIGH } from './trace/klm-logo.mjs';
 
 /** the aerials along StarFlyer's crowns: [the template's place, theirs], alike on JA20MC, JA25MC, JA28MC and JA29MC within 0.15 m */
 const SFJ_AERIALS = { AVA_surface: [[5.839, 5.48], [21.695, 28.125], [24.364, 21.57]] };
+/** and along Aer Lingus's, alike on EI-NSE, EI-DEO, EI-LRH and EI-XLV within 6 cm (the A321neos' 6.93 m further aft behind the wing) */
+const EIN_AERIALS = [[5.839, 5.5], [24.364, 21.75], [21.695, 28.15]];
 /**
  * By pair ("<type>|<airline>", reverse.mjs), each of them left out where the template is right:
  * - panes: the cabin's windows. `materials`: those of their round pieces, the glass and the trim, each with its width and height
@@ -56,6 +59,19 @@ export const REFIT = {
     dome: { on: 'DefaultWhite_surface', seat: 'ac3dmat12_surface', from: 24.59, to: 27.23, half: 0.91, high: 0.375, widest: 0.486, highest: 0.309, round: [[0.628, 1.361], [0.779, 0.754], 0.588], rim: 0.775, foot: 0.96, rough: 0.6 }
   },
   'A320|SFJ': { hull: 'AVA_surface', axis: 4, small: SFJ_AERIALS, weld: { glass_cockpit: 0.01 } },
+  'A20N|EIN': { hull: 'AVA_surface', axis: 4, small: { AVA_surface: EIN_AERIALS }, weld: { glass_cockpit: 0.01 } },
+  'A320|EIN': { hull: 'AAL_surface', axis: 4, small: { AAL_surface: EIN_AERIALS }, weld: { glass_cockpit: 0.01 } },
+  // (the dome: fitted to its outline on EI-LRH's left side and EI-XLV's right, tools/fleet/trace/credits/EIN-A21N.json: within 2 cm of both, 4 cm at its aft end)
+  'A21N|EIN': {
+    hull: 'AAL_surface', axis: 4, small: { AAL_surface: [[7.299, 5.5], [31.885, 28.69], [27.288, 35.13]] }, weld: { AAL_cockpit: 0.01 }, tint: { DefaultWhite_surface: [238, 240, 242] },
+    dome: { on: 'DefaultWhite_surface', seat: 'ac3dmat12_surface', from: 31.87, to: 34.22, half: 0.67, high: 0.372, widest: 0.2, highest: 0.465, round: [[0.22, 0.3], [0.4, 1.52], 0.8], rim: 0.19, foot: 0.98, rough: 0.6 }
+  },
+  // (the dome: fitted to its outline on EI-FNG's left side, twice, and EI-FNH's right, tools/fleet/trace/credits/EIN-A333.json: within 5 cm; the front aerial to where all three have it. A third,
+  // smaller one 46.8 m from the nose is left out: the library's A330 has two)
+  'A333|EIN': {
+    hull: '323_blank_surface', axis: 5.33, small: { 'pw_extra_surface.001': [[8.616, 9.4]] }, tint: { ac3dmat1_surface: [238, 240, 242] },
+    dome: { on: 'ac3dmat1_surface', seat: 'ac3dmat0_surface', from: 43.12, to: 45.63, half: 0.67, high: 0.394, widest: 0.552, highest: 0.329, round: [[1.264, 2.5], [0.974, 0.993], 0.8], rim: 0.1, foot: 0.96, rough: 0.6 }
+  },
   'E295|KLM': {
     // (PH-NXA's port side and PH-NXE's starboard one agree within 2 cm; trace/profiles/KLM-E295.mjs names the photographs)
     panes: {
@@ -111,7 +127,7 @@ function sections({ pos, idx }) {
     for (const t of cells.get(Math.floor(z * 10)) || []) {
       const v = [0, 1, 2].map(j => pos.subarray(3 * idx[t + j], 3 * idx[t + j] + 3)), q = [];
       for (let e = 0; e < 3; e++) { const a = v[e], b = v[(e + 1) % 3]; if ((a[2] <= z) !== (b[2] <= z)) { const k = (z - a[2]) / (b[2] - a[2]); q.push([a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])]); } }
-      if (q.length === 2 && (q[0][0] + q[1][0]) * side >= 0) out.push(q);
+      if (q.length === 2 && ((q[0][0] + q[1][0]) * side >= 0 || q[0][0] * q[1][0] < 0)) out.push(q);   // (a face over the middle line is both sides': the library's A330 has one along its crown)
     }
     return out;
   };

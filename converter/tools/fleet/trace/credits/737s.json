@@ -1,0 +1,302 @@
+{
+ "airline": "the library's own 737s, put right (LS-501)",
+ "source": "Wikimedia Commons",
+ "rule": "CC BY, CC0 or public domain only",
+ "note": "The photographs that what tools/fleet/hull-737.mjs, paint-737.mjs and paint-max.mjs draw anew was read off: `of` names the livery in the picture, `what` says what was read. What they show of the hull itself (the doors' places, bare and burnt metal) goes for every airline on it. No photograph's pixels are in the paint. Share-alike photographs were only looked at and measured beside these.",
+ "photos": [
+  {
+   "title": "File:N930WN B737-700, Southwest, Reno 08-26-26 (55503583429).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N930WN_B737-700,_Southwest,_Reno_08-26-26_(55503583429).jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-08-27 17:43:23",
+   "reg": "N930WN",
+   "measured": true,
+   "of": [
+    "b737-700|SWA"
+   ],
+   "what": "the right front door's place and width, the doors' outlines, the nozzles' brown, the airline's own blue, red and yellow"
+  },
+  {
+   "title": "File:N8939Q B737 MAX 8, Southwest, Reno 08-26-26.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N8939Q_B737_MAX_8,_Southwest,_Reno_08-26-26.jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-08-27 16:47:53",
+   "reg": "N8939Q",
+   "measured": true,
+   "of": [
+    "b737-8|SWA"
+   ],
+   "what": "the bands of the winglets, the ribbons aft and the number's place by the door, the heart in \"Southwest.com\" on the cowls, the doors' outlines, the tail cone's bare metal"
+  },
+  {
+   "title": "File:N37274 B737-800, United, Reno 08-26-26 (55503540208).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N37274_B737-800,_United,_Reno_08-26-26_(55503540208).jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-08-27 17:07:59",
+   "reg": "N37274",
+   "measured": true,
+   "of": [
+    "b737-800|UAL"
+   ],
+   "what": "the title's size and place, the right front door's place and width, the doors' outlines, the burnt metal of nozzles and exhaust, the cockpit's frame"
+  },
+  {
+   "title": "File:N34222 B737-800, United, Bozeman 07-27-26 (55480710477).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N34222_B737-800,_United,_Bozeman_07-27-26_(55480710477).jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-07-27 14:55:37",
+   "reg": "N34222",
+   "measured": true,
+   "of": [
+    "b737-800|UAL"
+   ],
+   "what": "the title's size and place, the right front door's place and width, the doors' outlines, the nozzles' brown"
+  },
+  {
+   "title": "File:N37474 B737-900ER, United, Las Vegas 07-21-26.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N37474_B737-900ER,_United,_Las_Vegas_07-21-26.jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-07-21 18:16:03",
+   "reg": "N37474",
+   "measured": true,
+   "of": [
+    "b737-900er|UAL"
+   ],
+   "what": "the right front door's place and width, the exhaust's burnt metal"
+  },
+  {
+   "title": "File:N17430 B737 MAX 9, United, Reno 08-26-26 (55503522948).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N17430_B737_MAX_9,_United,_Reno_08-26-26_(55503522948).jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-08-27 17:35:53",
+   "reg": "N17430",
+   "measured": true,
+   "of": [
+    "b737-9|UAL"
+   ],
+   "what": "the belly's grey and its dark line, the plate round the static ports, the flag's gap to the number, the tail cone's bare metal"
+  },
+  {
+   "title": "File:N17461 @ LAS, 2026-09-26.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N17461_@_LAS,_2026-09-26.jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-09-26 13:41:56",
+   "reg": "N17461",
+   "measured": true,
+   "of": [
+    "b737-9|UAL"
+   ],
+   "what": "the belly's grey and its dark line, the cabin windows' frames, the exits' places, the flag's gap to the number, the tail cone's bare metal"
+  },
+  {
+   "title": "File:Alaska 737-700 (N615AS) landing at PAJN.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_737-700_(N615AS)_landing_at_PAJN.jpg",
+   "author": "Quintin Soloviev",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2021-10-17 12:22:34",
+   "reg": "N615AS",
+   "measured": true,
+   "of": [
+    "b737-700|ASA"
+   ],
+   "what": "the title's size and its place across the door, the navy to the tail's end"
+  },
+  {
+   "title": "File:N644AS (45294000705).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N644AS_(45294000705).jpg",
+   "author": "Jeroen Stroes Aviation Photography from Netherlands",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "date": "2018-08-27 11:36",
+   "reg": "N644AS",
+   "measured": true,
+   "of": [
+    "b737-700|ASA"
+   ],
+   "what": "the title's size and its place across the door, where the bands end on the wing's fairing"
+  },
+  {
+   "title": "File:N613AS (32272637468).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N613AS_(32272637468).jpg",
+   "author": "Jeroen Stroes Aviation Photography from Netherlands",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "date": "2018-08-27 10:10",
+   "reg": "N613AS",
+   "measured": true,
+   "of": [
+    "b737-700|ASA"
+   ],
+   "what": "where the bands end on the wing's fairing"
+  },
+  {
+   "title": "File:N611AS (44872470625).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N611AS_(44872470625).jpg",
+   "author": "Jeroen Stroes Aviation Photography from Netherlands",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "date": "2018-08-30 10:36",
+   "reg": "N611AS",
+   "measured": true,
+   "of": [
+    "b737-700|ASA"
+   ],
+   "what": "its plain winglets, without a lower blade"
+  },
+  {
+   "title": "File:N589AS B737-800, Alaska, SeaTac 05-12-26 (55320766528).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N589AS_B737-800,_Alaska,_SeaTac_05-12-26_(55320766528).jpg",
+   "author": "DUNCAN KIRK",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-05-12",
+   "reg": "N589AS",
+   "measured": true,
+   "of": [
+    "b737-800|ASA"
+   ],
+   "what": "the title's size, the navy under the tail and its corner of bare metal, the doors' outlines"
+  },
+  {
+   "title": "File:Alaska Airlines Boeing 737-800 N514AS on final approach to Boston December 2024.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_Airlines_Boeing_737-800_N514AS_on_final_approach_to_Boston_December_2024.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2024-12-31 14:31:02",
+   "reg": "N514AS",
+   "measured": true,
+   "of": [
+    "b737-800|ASA"
+   ],
+   "what": "the navy under the tail and its corner of bare metal, the static ports, the doors' outlines"
+  },
+  {
+   "title": "File:Alaska Boeing 737-800 N536AS on final approach to Boston December 2024.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_Boeing_737-800_N536AS_on_final_approach_to_Boston_December_2024.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2024-12-24 15:22:16",
+   "reg": "N536AS",
+   "measured": true,
+   "of": [
+    "b737-800|ASA"
+   ],
+   "what": "the navy under the tail and its corner of bare metal"
+  },
+  {
+   "title": "File:Alaska Airlines Boeing 737-900ER N292AK taxiing at Seattle-Tacoma May 2026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_Airlines_Boeing_737-900ER_N292AK_taxiing_at_Seattle-Tacoma_May_2026.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-05-08 10:31:48",
+   "reg": "N292AK",
+   "measured": true,
+   "of": [
+    "b737-900er|ASA"
+   ],
+   "what": "the title's size and place"
+  },
+  {
+   "title": "File:Alaska Boeing 737-900ER N407AS departing Boston June 2025.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_Boeing_737-900ER_N407AS_departing_Boston_June_2025.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2025-06-20 18:02:49",
+   "reg": "N407AS",
+   "measured": true,
+   "of": [
+    "b737-900er|ASA"
+   ],
+   "what": "the navy under the tail and its corner of bare metal"
+  },
+  {
+   "title": "File:Alaska Airlines Boeing 737-8 MAX N813AK departing Boston July 2026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_Airlines_Boeing_737-8_MAX_N813AK_departing_Boston_July_2026.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-07-19 17:17:21",
+   "reg": "N813AK",
+   "measured": true,
+   "of": [
+    "b737-8|ASA"
+   ],
+   "what": "the bands of the winglets, the title's size and place, the navy under the body, the cabin windows' frames, the round sign on the cowls"
+  },
+  {
+   "title": "File:Alaska Airlines Boeing 737-9 MAX N917AK on final approach to Boston June 2026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Alaska_Airlines_Boeing_737-9_MAX_N917AK_on_final_approach_to_Boston_June_2026.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-06-19 18:04:01",
+   "reg": "N917AK",
+   "measured": true,
+   "of": [
+    "b737-9|ASA"
+   ],
+   "what": "the title's size and place, the navy under the body, the black case round the fan"
+  },
+  {
+   "title": "File:N291BT B737 MAX 9, Alaska, Cancun 03-09-26 (55176195666).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N291BT_B737_MAX_9,_Alaska,_Cancun_03-09-26_(55176195666).jpg",
+   "author": "DUNCAN KIRK from Coeur d'Alene, United States",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-03-09 14:29",
+   "reg": "N291BT",
+   "measured": true,
+   "of": [
+    "b737-9|ASA"
+   ],
+   "what": "the title's place, the plate round the static ports, the round sign on the cowls"
+  },
+  {
+   "title": "File:American Airlines Boeing 737-800 N895NN departing Boston July 2026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:American_Airlines_Boeing_737-800_N895NN_departing_Boston_July_2026.jpg",
+   "author": "4300streetcar",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-07-19 18:14:48",
+   "reg": "N895NN",
+   "measured": true,
+   "of": [
+    "b737-800|AAL"
+   ],
+   "what": "the outlines of the airline's mark on the winglets' inner faces, traced; the title's colour, the two red stripes under the tail"
+  },
+  {
+   "title": "File:N327VP.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:N327VP.jpg",
+   "author": "F3hin1633",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2026-12-02 23:31:48",
+   "reg": "N327VP",
+   "measured": true,
+   "of": [
+    "b737-8|AAL"
+   ],
+   "what": "the title's size and colour, the flag ahead of the number and the two red stripes, the round sign on the cowls, the tail cone's bare metal"
+  }
+ ]
+}

@@ -13,3 +13,15 @@ export function stamp(atlas, size, [x0, y0, x1, y1], inkAt) {
     if (hit) t.forEach((p, n) => { atlas.data[q + n] = Math.round(enc(p / SS / SS)); });
   }
 }
+/**
+ * lettering on one engine's outboard face (LS-415). `charts`: how the face lies in the picture, a piece each: [texels a metre aft, the column of station 0, texels a metre up, the row of height 0,
+ * the piece's first column, its last, and rows down for each metre aft]; `near`: the station of the words' end by the lip, `long` their length, `y` the height they are measured from (all
+ * metres); on a right engine they begin aft and end there @param {{ w: number, h: number, data: Uint8Array }} atlas @param {number} size @param {{ charts: number[][], near: number, y: number, long: number, right?: boolean }} place
+ * @param {[number, number]} tall how far below and above `y` to look @param {(x: number, h: number) => number[] | null | false | undefined} inkAt by the metres along the words, as one reads them, and over `y`
+ */
+export function onFace(atlas, size, { charts, near, y, long, right = false }, tall, inkAt) {
+  for (const [a, b, c, d, first, last, fall = 0] of charts) {
+    const cols = [near, near + long].map(z => a * z + b).sort((p, q) => p - q), rows = tall.map(h => c * (y + h) + d + fall * (near + long / 2)).sort((p, q) => p - q);
+    stamp(atlas, size, [Math.max(first, cols[0] - 2), rows[0] - 2, Math.min(last, cols[1] + 2), rows[1] + 2], (u, v) => { const z = (u - b) / a; return inkAt(right ? near + long - z : z - near, (v - d - fall * z) / c - y); });
+  }
+}

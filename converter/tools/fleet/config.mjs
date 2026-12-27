@@ -31,6 +31,12 @@ export const EXTRA_EXPORTS = [{
   glb: 'b738/exports/ryanair.glb', rig: 'b738/exports/ryanair.rig.json',
   lights: 'b738/lights.json', sourcePackages: ['b738'],
   sha256: '3cf3527d33fbe16f338d147a699df330dd976bee296df4cccc6156686be003e7'
+}, {
+  // (LS-501: the library has no 737-700 of Alaska's. Southwest's model with the paint of its own 737-800 of Alaska's: paint-737.mjs alaska700)
+  selector: 'b737/alaska', type: 'B737', airline: 'ASA',
+  glb: 'b737/exports/southwest.glb', rig: 'b737/exports/southwest.rig.json',
+  lights: 'b737/lights.json', sourcePackages: ['preparation/737-Next-Generation', 'b738'],
+  sha256: '8e0ef6e88a1419f4e30d5b298e92e759bb09ae7953accba93932bc1c9b9d5236'
 }];
 
 export function libraryAssets(handoff) {
@@ -101,7 +107,8 @@ export const DETENTS = {
 // (the reverser halves, lreverserib_0 and _1, and the 737-800's ReverserCascade1 and -1 with them: missed until 15 Nov,
 // they stood 0.8–1.2 m behind the moved nacelles, a gap like reversers out at rest; the converter now refuses an engine
 // move that leaves a part the reversers turn behind)
-const NG_ENGINE = /^(engnose|engcore|tailpipe|ductinner|lreverserib(_\d)?|ReverserCascade(-?\d)?|fan|fan_1|fwdpylon|rhnacascoop)(\.\d+)?$/;
+// (`cowl gap` is hull-737.mjs's. The right one of the two small air inlets in the belly, rhnacascoop, was in this list until LS-501: its walls stood as far ahead of their opening as the engines moved)
+const NG_ENGINE = /^(engnose|engcore|tailpipe|ductinner|lreverserib(_\d)?|ReverserCascade(-?\d)?|fan|fan_1|fwdpylon|cowl gap)(\.\d+)?$/;
 const A330_ENGINE = /^(intake(\.001)?|fan[01]|fan\.cone[01]|cylinder\.00[78]|pw\.nacelle0_(\.001)?|rr\.(exhaust(\.001)?|nacelle[01]|pylon[01]|reverser\.[du][lr][01]i?)|ge\.(exhaust([01]|\.001)?|nacelle[01]|nozzle[01]|pylon[01]|reverser[01]|rim[01]))$/;
 const B787_ENGINE = /^(rh|lh)(cone|inside|reverser|enginecore|fans|reversergrid|fan|ring|fancasing)$|^no[12]enge$|^eng[12]fanb?$/;
 export const ENGINE_FIX = {
@@ -289,7 +296,12 @@ export const INTEGRAL_CONTROLS = {
 export const TEX = {
   // Keep the A223 gear sheet at the served size. Splitting the wing group
   // changes how the density budget is divided between the engines and gear.
-  imageCaps: { 'a223/delta': { cs300: 1024 } },
+  // The 737-8's engine picture, one for all its liveries but Alaska's, whose cowls' bands are in it (paint-max.mjs):
+  // the others keep it at the size they had, or that one's difference would make it paint on all of them.
+  imageCaps: { 'a223/delta': { cs300: 1024 }, ...Object.fromEntries(['southwest', 'united', 'american', 'aeromexico', 'flair'].map(l => [`b38m/${l}`, { 'CFM-LEAP': 512 }])) },
+  // The bodies that have always been UASTC keep it: mended, with nothing left in the places no face reads, they pass for ETC1S on average (37.3 to 38.1 dB), and the edges of
+  // Alaska's bands and of United's line turn to teeth (LS-501)
+  paintFloor: { 'b737/united': 99, 'b737/alaska': 99, 'b738/alaska': 99 },
   paintCap: 2048, otherCap: 2048, minPaint: 1024, minOther: 512,
   maskCap: 1024,   // a cabin-window mask (737 MAX), black with white windows: ETC1S, outside the budget (on top of it)
   gpuBudget: 13e6,          // textures, bytes on a desktop GPU (geometry comes on top: the whole hero aims at ≤ 15 MB)

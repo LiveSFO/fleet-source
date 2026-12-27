@@ -99,7 +99,7 @@ export function cabin(kit, o, base, { glass = true } = {}) {
       if ((glass || d.painted) && d.pane !== null) items.push({ right, door: true, a: d.s, b: d.s + d.w, pane: { s: d.s + d.w * (d.pane ?? 0.8), y: (d.paneY ?? o.panes[0].y), w: d.paneW ?? 0.17, h: d.paneH ?? 0.42, r: 0.08, rim: d.rim, on: 0.3 } });
     }
     for (const p of o.panes.filter(on)) if (glass || p.painted) for (const s of p.at) items.push({ right, a: s - p.w / 2 - 0.05, b: s + p.w / 2 + 0.05, pane: { s, y: p.y, w: p.w, h: p.h, r: p.r ?? 0.11, rim: p.rim, on: p.rimOn ?? 0.3, ink: p.ink } });
-    for (const p of (glass === false && o.rims) || []) for (const s of p.at) items.push({ right, a: s - p.w / 2 - 0.05, b: s + p.w / 2 + 0.05, pane: { s, y: p.y, w: p.w, h: p.h, r: p.r ?? 0.11, rim: p.rim, on: 0.3, open: true } });
+    for (const p of ((glass === false && o.rims) || []).filter(on)) for (const s of p.at) items.push({ right, a: s - p.w / 2 - 0.05, b: s + p.w / 2 + 0.05, pane: { s, y: p.y, w: p.w, h: p.h, r: p.r ?? 0.11, rim: p.rim, on: p.rimOn ?? 0.3, open: true } });
   }
   const bucket = [false, true].map(right => { const m = new Map(); for (const q of items) if (q.right === right) for (let k = Math.floor(q.a * 10); k <= Math.floor(q.b * 10); k++) { if (!m.has(k)) m.set(k, []); m.get(k).push(q); } return m; });
   if (glass === 'lights') for (const m of bucket) for (const [k, L] of m) m.set(k, L.filter(q => q.pane && !q.door));

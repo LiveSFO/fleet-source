@@ -4,6 +4,7 @@
 // windscreen and fin's tip where the kit has them. Heights are metres above the body's middle. And the 737-700's: the same aircraft 5.84 m shorter, with one
 // exit a side, its windows the mean of JA11AN's two sides (New Chitose, 9 Jun 2026, S5A-0043; Haneda, 17 Sep 2024, BWard 1997).
 import { pen, rows } from './sibling-ink.mjs';
+import { onLibrary } from './library-places.mjs';
 
 const line = [150, 154, 160], black = [52, 54, 58], recess = [128, 131, 138];
 const FOOT = -0.184, TALL = 1.079, R = 0.17;
@@ -25,6 +26,10 @@ export const cabin738 = ({ front = false, rim, lib = false } = {}) => {
       { ...pane, at: [13.69], side: 'right' }, ...(front ? [{ ...pane, at: [6.215], side: 'port' }] : [])], dark: line, pale: [240, 241, 243]
   };
 };
+/** the frames round the panes of the library's own 737-800, which are plain glass without one and stand up to half a metre from the aircraft's: cabin()'s `rims`, in the real stations its drawing
+ * is laid along (LS-415) */
+const OWN = [[rows([7.039, 13.134, 13], 14.154, 15.174, 15.68, 16.193, 16.85, 17.589, [18.218, 29.401, 23])], [[6.531], 'port'], [[13.64], 'right']];
+export const rims738 = (kit, rim, rimOn) => OWN.flatMap(([at, side]) => at.map(z => { const [a, b] = [z - 0.1275, z + 0.1275].map(onLibrary(kit).s); return { y: 0.473, w: b - a, h: 0.35, rim, rimOn, at: [(a + b) / 2], ...(side && { side }) }; }));
 /** and the 737-700's, 34 windows on the left and 37 on the right: two more ahead of the row and one behind it, which the library's has no panes for (`painted`, as large, as high
  * and as dark as its own when the drawing is for it, `lib`: its panes' row lies 0.05 m higher in the drawing at the tail than at the front) */
 export const cabin737 = ({ band, lib = false } = {}) => {
