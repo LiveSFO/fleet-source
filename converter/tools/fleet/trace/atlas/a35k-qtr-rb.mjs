@@ -14,7 +14,16 @@ export function column(z,right) {
   return start+(end-start)*(z-first)/(last-first);
 }
 
-export async function fitUV(g,bytes) {
+export function fitUV(g,bytes) {
+  return remap(g,bytes,(z,right,u,v)=>{
+    if(z<=first || z>=last) return null;
+    if (!(right ? u>520 && u<755 && v<135 : u>390 && u<620 && v>275 && v<405)) return null;
+    return column(z,right);
+  });
+}
+
+// LS-548 also needs a second chart behind the wing on the same donor.
+export async function remap(g,bytes,mapColumn) {
   const {MeshoptEncoder:E, MeshoptDecoder:D}=await meshopt();
   const node=g.nodes.find(n=>n.mesh===4), p=g.meshes[4].primitives[0];
   const mat=g.materials[p.material];
@@ -33,11 +42,11 @@ export async function fitUV(g,bytes) {
   let counts=[0,0];
   for (let i=0;i<uv.length/2;i++) {
     const z=xyz[4*i+2]*node.scale[2]+node.translation[2];
-    if(z<=first || z>=last) continue;
     const right=xyz[4*i]*node.scale[0]+node.translation[0]>0;
     const u=(uv[2*i]*scale[0]+offset[0])*900, v=(uv[2*i+1]*scale[1]+offset[1])*900;
-    if (!(right ? u>520 && u<755 && v<135 : u>390 && u<620 && v>275 && v<405)) continue;
-    uv[2*i]=Math.round((column(z,right)/900-offset[0])/scale[0]);
+    const next=mapColumn(z,right,u,v);
+    if(next==null) continue;
+    uv[2*i]=Math.round((next/900-offset[0])/scale[0]);
     counts[+right]++;
   }
   assert.ok(counts.every(n=>n>200),'A35K fuselage layout changed');
@@ -58,7 +67,7 @@ export async function fitUV(g,bytes) {
   return Buffer.concat(chunks);
 }
 
-function fitTitle(atlas,body) {
+function fitTitle(atlas,body,{above,lift=0}) {
   const F=fusOf('a350-1000'), k=atlas.w/900;
   for (const right of [false,true]) {
     const cy=right ? 74.2 : 341.3;
@@ -66,8 +75,10 @@ function fitTitle(atlas,body) {
     for(let x=Math.ceil(Math.min(a,b)*k); x<Math.max(a,b)*k; x++) {
       const s=first+((x+.5)/k-a)*(last-first)/(b-a);
       const i=Math.floor(body.w*s/72.25);
-      for(let y=Math.ceil((cy-42)*k); y<(cy+23)*k; y++) {
-        const angle=F.saSide(s,(cy-(y+.5)/k)/18.77)/(2*Math.PI);
+      for(let y=Math.ceil((cy-above)*k); y<(cy+23)*k; y++) {
+        // Stop in the white gap above the windows. Keep both door jambs fixed.
+        const row=y+.5+(s>8 && s<18.5 && y<(cy-13)*k ? lift : 0);
+        const angle=F.saSide(s,(cy-row/k)/18.77)/(2*Math.PI);
         const j=Math.floor((right ? 1-angle : angle)*body.h);
         const src=4*(j*body.w+i);
         atlas.data.set(body.data.subarray(src,src+3),4*(y*atlas.w+x));
@@ -77,8 +88,12 @@ function fitTitle(atlas,body) {
 }
 // (The fin was fitted here by hand as well, while reverse.mjs laid it by a leading edge that an aerial had tilted. It lays
 // it by the fin's own edge now: FIN_LINE, F-66 and F-68.)
-export function restore(atlas, index, body) {
+export function restoreTitle(atlas, index, body, fit) {
   if (index!==1) return;
   if (atlas.w!==2048 || atlas.h!==2048) throw new Error('unexpected A35K atlas');
-  if (body) fitTitle(atlas,decodePNG(fs.readFileSync(body)));
+  if (body) fitTitle(atlas,decodePNG(fs.readFileSync(body)),fit);
+}
+
+export function restore(atlas, index, body) {
+  restoreTitle(atlas, index, body, {above:42});
 }

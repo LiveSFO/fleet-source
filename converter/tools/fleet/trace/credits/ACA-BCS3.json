@@ -1,0 +1,86 @@
+{
+ "pair": "ACA-BCS3",
+ "airline": "Air Canada",
+ "type": "Airbus A220-300",
+ "source": "Wikimedia Commons",
+ "changes": "Paint, proportions and details redrawn on the native model and its distant wrap.",
+ "photos": [
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Air_Canada_airbus_A220-300_C-GVDQ_departing_Boston_March_2025_2.jpg",
+   "title": "File:Air Canada airbus A220-300 C-GVDQ departing Boston March 2025 2.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GVDQ",
+   "place": "Boston",
+   "date": "2025-03",
+   "original": "originals/48.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Air_Canada_airbus_A220-300_C-GVDQ_departing_Boston_March_2025_1.jpg",
+   "title": "File:Air Canada airbus A220-300 C-GVDQ departing Boston March 2025 1.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GVDQ",
+   "place": "Boston",
+   "date": "2025-03",
+   "original": "originals/49.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:C-GNAM_A220-300,_Air_Canada,_Miami_02-20-26_(55146817530).jpg",
+   "title": "File:C-GNAM A220-300, Air Canada, Miami 02-20-26 (55146817530).jpg",
+   "author": "DUNCAN KIRK from Coeur d'Alene, United States",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GNAM",
+   "place": "Miami",
+   "date": "2026-02-20",
+   "original": "originals/53.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:C-GJYE_A220-300,_Air_Canada,_Miami_02-19-26_(55146437483).jpg",
+   "title": "File:C-GJYE A220-300, Air Canada, Miami 02-19-26 (55146437483).jpg",
+   "author": "DUNCAN KIRK from Coeur d'Alene, United States",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GJYE",
+   "place": "Miami",
+   "date": "2026-02-19",
+   "original": "originals/54.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Air_Canada_Airbus_A220-300_C-GJXN_on_final_approach_to_Boston_June_2026_2.jpg",
+   "title": "File:Air Canada Airbus A220-300 C-GJXN on final approach to Boston June 2026 2.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GJXN",
+   "place": "Boston",
+   "date": "2026-06",
+   "original": "originals/56.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Air_Canada_Airbus_A220-300_C-GJXN_on_final_approach_to_Boston_June_2026_1.jpg",
+   "title": "File:Air Canada Airbus A220-300 C-GJXN on final approach to Boston June 2026 1.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GJXN",
+   "place": "Boston",
+   "date": "2026-06",
+   "original": "originals/57.jpg"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Air_Canada_Airbus_A220-300_C-GMZR_departing_Boston_July_2026.jpg",
+   "title": "File:Air Canada Airbus A220-300 C-GMZR departing Boston July 2026.jpg",
+   "author": "4300streetcar",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+   "reg": "C-GMZR",
+   "place": "Boston",
+   "date": "2026-07",
+   "original": "originals/59.jpg"
+  }
+ ]
+}

@@ -49,9 +49,9 @@ export function marks(kit) {
 }
 
 /** the drawing itself: `paint(s, v, right)` at every texel, and where paints meet, and in the `fine` boxes, the mean of sixteen points, in light. `lib`: laid
- * where the library's airframe of the type has its doors and windows (library-places.mjs), for the detailed model */
+ * where the library's airframe of the type (or the one `lib` names) has its doors and windows (library-places.mjs), for the detailed model */
 export function drawBody(kit, w, h, ink, { fine = [], SS = 4, lib = false } = {}) {
-  const at = (lib && onLibrary(kit)) || { s: s => s, lib: s => s, v: v => v }, paint = (s, v, right) => ink(at.s(s), at.v(v), right);
+  const at = (lib && onLibrary(lib === true ? kit : lib)) || { s: s => s, lib: s => s, v: v => v }, paint = (s, v, right) => ink(at.s(s), at.v(v), right);
   const B = flank(kit), L = B.L, out = { w, h, data: new Uint8Array(w * h * 4) }, half = h / 2, ds = L / w, dv = 256 / half, same = (a, b) => a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]);
   for (const right of [false, true]) {
     const flat = new Array(w * half);
@@ -82,9 +82,9 @@ const run = (from, to, n) => Array.from({ length: n }, (_, i) => +(from + (to - 
 export const rows = (...R) => R.flatMap(r => (Array.isArray(r) ? run(...r) : [r]));
 const lum = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 /**
- * Doors, exits and windows over a paint. `doors`: { s, w, y, h } the outline's box (station and height of its foot), `side`, `r` its corner,
+ * Doors, exits and windows over a paint. Optional door `lean` is metres aft per metre up the skin. `doors`: { s, w, y, h } the outline's box (station and height of its foot), `side`, `r` its corner,
  * `pane` the middle of its own window as a share of its width from the nose (null: none), `paneH` that window's height over the row's,
- * `line` its width; `panes`: [{ at, y, w, h, side }]. An outline is `dark` on pale paint and `pale` on dark paint. A pane's `rim` shows on dark paint only (darker than `rimOn`, 0.3 of white's light). `glass: false`: the
+ * `line` its width, `ink` a colour of its own; `panes`: [{ at, y, w, h, side }]. An outline is `dark` on pale paint and `pale` on dark paint. A pane's `rim` shows on dark paint only (darker than `rimOn`, 0.3 of white's light). `glass: false`: the
  * same drawing without a window, for the library's bodies, which have panes of their own (a door's window or a run of panes that is `painted` stays: the
  * library's has none there); `glass: 'lights'`: the cabin's windows by themselves, white on black, for a library body whose painted windows are lit through a
  * picture of them. `rims`: frames alone, as panes with a `rim`, round the openings a library body has for its own windows (`glass: false`; LS-486). A pane's `ink`: its
@@ -95,8 +95,13 @@ export function cabin(kit, o, base, { glass = true } = {}) {
   for (const right of [false, true]) {
     const on = q => !q.side || (q.side === 'right') === right;
     for (const d of (o.doors || []).filter(on)) {
-      items.push({ right, a: d.s - 0.1, b: d.s + d.w + 0.1, d, foot: d.y });
-      if ((glass || d.painted) && d.pane !== null) items.push({ right, door: true, a: d.s, b: d.s + d.w, pane: { s: d.s + d.w * (d.pane ?? 0.8), y: (d.paneY ?? o.panes[0].y), w: d.paneW ?? 0.17, h: d.paneH ?? 0.42, r: 0.08, rim: d.rim, on: 0.3 } });
+      const drift = d.lean ? d.lean * (d.tall ?? d.h) : 0;
+      const a = d.s + Math.min(0, drift) - 0.1, b = d.s + d.w + Math.max(0, drift) + 0.1;
+      items.push({ right, a, b, d, foot: d.y });
+      if (!(glass || d.painted) || d.pane === null) continue;
+      const centre = d.s + d.w * (d.pane ?? 0.8), y = d.paneY ?? o.panes[0].y;
+      const s = d.lean ? centre + d.lean * B.up(centre, B.row(centre, y), d.y) : centre;
+      items.push({ right, door: true, a, b, pane: { s, y, w: d.paneW ?? 0.17, h: d.paneH ?? 0.42, r: 0.08, rim: d.rim, on: 0.3 } });
     }
     for (const p of o.panes.filter(on)) if (glass || p.painted) for (const s of p.at) items.push({ right, a: s - p.w / 2 - 0.05, b: s + p.w / 2 + 0.05, pane: { s, y: p.y, w: p.w, h: p.h, r: p.r ?? 0.11, rim: p.rim, on: p.rimOn ?? 0.3, ink: p.ink } });
     for (const p of ((glass === false && o.rims) || []).filter(on)) for (const s of p.at) items.push({ right, a: s - p.w / 2 - 0.05, b: s + p.w / 2 + 0.05, pane: { s, y: p.y, w: p.w, h: p.h, r: p.r ?? 0.11, rim: p.rim, on: p.rimOn ?? 0.3, open: true } });
@@ -109,8 +114,8 @@ export function cabin(kit, o, base, { glass = true } = {}) {
     const near = bucket[+right].get(Math.floor(s * 10)); let under = base(s, v, right); if (!near) return under;
     for (const q of near) {
       if (q.pane) { const p = q.pane, h = B.up(s, v, p.y), t = rect(s - p.s, h, p.w, p.h, p.r); if (t <= 0 && !p.open) return p.ink || (h > p.h * 0.06 && h < p.h * 0.38 && Math.abs(s - p.s) < p.w / 2 - 0.03 ? shine : G); if (p.rim && t < 0.03 && lum(under) < p.on) return p.rim; continue; }
-      const d = q.d, h = B.up(s, v, d.y), H = d.tall ?? d.h, x = s - d.s - d.w / 2, t = rect(x, h - H / 2, d.w, H, d.r ?? 0.14);
-      const ink = lum(under) < 0.5 ? pale : dark;
+      const d = q.d, h = B.up(s, v, d.y), H = d.tall ?? d.h, x = s - d.s - d.w / 2 - (d.lean || 0) * h, t = rect(x, h - H / 2, d.w, H, d.r ?? 0.14);
+      const ink = d.ink || (lum(under) < 0.5 ? pale : dark);
       if (Math.abs(t) < (d.line ?? line) / 2) return ink;
       if (d.sill && h < 0 && h > -d.sill && Math.abs(x) < d.w / 2) return d.sillInk || [140, 140, 142];
       if (d.handle !== false && Math.abs(x + d.w * 0.12) < 0.1 && Math.abs(h - H * 0.42) < 0.022) return mix(under, ink, 0.6);

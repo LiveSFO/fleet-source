@@ -17,7 +17,9 @@ const PLACES = {
   // (AIRDO's JA11AN: the library's 737-700 has 34 windows in one even row but for the gap ahead of the wing, the real ones stand closer round the exits; and
   // StarFlyer's JA28MC on the library's A320neo, within 9 cm of it from end to end, which its A320 is drawn on too)
   'b737-700': { rows: 0.3, at: [[0, 0], [3, 3], [5.13, 5.09], [6.71, 6.84], [11.26, 11.28], [12.27, 12.27], [14.2, 14.25], [14.73, 14.65], [15.33, 15.07], [15.92, 15.56], [24.09, 23.46], [24.8, 24.17], [25.73, 26], [26.45, 26.72], [28.5, 28.5], [33.628, 33.628]] },
-  ...Object.fromEntries(['a320neo', 'a320ceo'].map(kit => [kit, { rows: 0, at: [[0, 0], [3, 3], [5.037, 5.1], [6.16, 6.19], [13.62, 13.64], [14.415, 14.45], [15.258, 15.3], [15.866, 15.836], [27.54, 27.62], [29.54, 29.62], [32, 32.04], [35, 35], [37.57, 37.57]] }]))
+  ...Object.fromEntries(['a320neo', 'a320ceo'].map(kit => [kit, { rows: 0, at: [[0, 0], [3, 3], [5.037, 5.1], [6.16, 6.19], [13.62, 13.64], [14.415, 14.45], [15.258, 15.3], [15.866, 15.836], [27.54, 27.62], [29.54, 29.62], [32, 32.04], [35, 35], [37.57, 37.57]] }])),
+  // (LS-464, by the template: JetBlue's A321 and A321neo beside Philippine Airlines' RP-C9914, RP-C9928, RP-C9934 and RP-C9935, up to 9 cm further aft behind the wing. The other airlines drawn on them keep the kit's places)
+  'a321-jetblue': { rows: 0, at: [[0, 0], [3, 3], [5.03, 5.06], [6.16, 6.19], [12.555, 12.58], [14.683, 14.72], [17.885, 17.9], [18.68, 18.72], [19.523, 19.57], [20.128, 20.14], [23.85, 23.91], [25.975, 26.04], [34.485, 34.57], [36.47, 36.53], [39, 39], [44.51, 44.51]] }
 };
 /** the types whose templates have their windows in the paint, lit at night through a picture of them (the library's A330s and its 737 MAX 8), rather than as panes: a pair drawn
  * whole has its own windows there and lights them itself, where the airline's aircraft have them (reverse.mjs, "lights") */

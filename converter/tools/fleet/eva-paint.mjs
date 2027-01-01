@@ -1,3 +1,4 @@
+import { mendBelly } from './belly.mjs';
 import { barrel } from './trace/cabin-paint.mjs';
 
 // The 787-9 donor has its own plugged panes and cargo hatches. Keep its
@@ -26,5 +27,7 @@ export function evaPaint(source,out) {
     if(u>=225 && u<273 && v>=118 && v<131)detail.put(q,[254,254,254]);
     if(u>=1707 && u<1756 && v>=99 && v<121)detail.put(q,[0,152,65]);
   });
+  // The detailed copy leaves bake.mjs before its crowd-only pass.
+  mendBelly(bare, 'b787-10|EVA');
   return bare;
 }

@@ -13,6 +13,9 @@ export const ENGINES = {
   'A320|SFJ': { x: 5.85, y: [2.004, 1.665], z: [11.268, 11.21], size: 0.88, long: 0.98, box: [[4.4, 7.3], [0.6, 3.4], [11, 16.6]], parts: ['AVA_surface', 'neo_surface', 'ac3dmat12_surface', 'DefaultWhite_surface'], 
     pylon: { material: 'Pylon_surface', foot: [[13.6, 3.2], [14.1, 3.1], [14.5, 2.9], [15.3, 2.74]], top: [[11.75, 3.22], [12.5, 3.34], [13.5, 3.42], [14.5, 3.5], [15, 3.4]], at: [12, 14.8, 15.6] } }
 };
+// LS-416. JA16JJ and JA21JJ have the same CFM56-5B and sharklets.
+// Only Japan borrows the neo. Australian A320s retain the library V2500.
+ENGINES['A320|JJP'] = ENGINES['A320|SFJ'];
 const clamp = v => Math.min(1, Math.max(0, v));
 /** where a corner of the engine goes, and one of its pylon @param {(typeof ENGINES)[string]} P @param {number[]} p metres */
 export const engineAt = (P, [x, y, z]) => { const m = Math.sign(x) * P.x; return [m + (x - m) * P.size, P.y[1] + (y - P.y[0]) * P.size, P.z[1] + (z - P.z[0]) * P.long]; };

@@ -35,6 +35,8 @@ const dorsal = hex => [EDGE, { material: 'fin edge', name: 'dorsal edge', colour
 const SFJ = [{ material: 'texneo_surface', name: 'port sharklet', colour: [1, 1, 1, 1], port: true, shift: [0, 205 / 1024] },
   { material: 'AVA_surface', name: 'cowl inboard', colour: [...linear('#eeeff1'), 1], inboard: [3, 5.75], texels: [26, 402, 998, 508], plain: true }];
 export const SPLITS = {
+  // LS-563. On the Delta template both CFM56 exhausts share the white of the fin tip.
+  'A321|CCA': { material: 'DefaultWhite_surface', name: 'CFM56 exhaust', colour: [...linear('#777a80'), 1], box: [4, 7.5, 0, 3.6, 16.5, 21], metal: 0.25, rough: 0.4 },
   'A20N|SFJ': SFJ, 'A320|SFJ': SFJ,
   'B737|ADO': [{ material: 'ac3dmat1_surface', name: 'right nozzle', colour: NOZZLE, box: [4.1, 5.5, 0.7, 2.03, 12.3, 14.83], metal: 0.15, rough: 0.32 },
     { material: 'ac3dmat14.001_surface', name: 'dorsal edge', colour: [...linear('#8fd2f4'), 1], box: [0, 0.2, 5.1, 6.62, 21.6, 26.9] },
@@ -49,7 +51,8 @@ export const SPLITS = {
     round: [[0, [[0.725, 4.107], [0.07, 4.107], [0.07, 3.785], [0.782, 3.785]]], [2, [[2.59, 4.107], [2.27, 4.095], [1.998, 3.783], [2.002, 3.76], [2.388, 3.633], [2.422, 3.65], [2.603, 4.078]]],
       [2, [[2.728, 4.113], [2.675, 4.08], [2.505, 3.692], [2.53, 3.65], [3.008, 3.795], [3.093, 3.843], [3.107, 3.87], [3.107, 4.1], [3.098, 4.115], [3.07, 4.125]]]]
   },
-  'B772|KLM': { material: 'AFR8LAT_chrome', ...COWL }, 'B77W|QTR': { material: 'AFR8_chrome', ...COWL }
+  'B772|KLM': { material: 'AFR8LAT_chrome', ...COWL }, 'B77W|QTR': { material: 'AFR8_chrome', ...COWL },
+  'B77W|PAL': { material: 'AFR8_chrome', ...COWL }
 };
 // (LS-415: TUI's address is on its engines' outboard faces only, whose texels the 737-800's inboard faces share, those of the reversers' sleeves too: they take the cowl's plain
 // paint. `moves`: the first of the meshes that move with that part and has such faces, so each of the two sleeves by an entry of its own. The rest of its 737s, the fin's front edge, the
@@ -69,6 +72,12 @@ SPLITS['B738|EXS'] = sleeves({ material: 'DAL_', name: 'cowl inboard', colour: [
 SPLITS['A21N|EXS'] = [...sleeves({ material: 'AAL_surface', name: 'duct', colour: [...linear('#8f959c'), 1], plain: true, inward: [5.85, 2.006], box: [4.5, 7.2, 0.6, 3.4, 16.5, 19.1] }, 'duct'),
   ...sleeves({ material: 'AAL_surface', name: 'cowl inboard', colour: [...linear('#3e74c8'), 1], inboard: [3, 5.78], texels: [26, 402, 998, 508], plain: true }),
   ...[[13, 26], [994, 1011]].map(([from, to]) => ({ ...CHROME, material: 'AAL_surface', name: 'engine lips', box: [4.4, 7.3, 0.6, 3.4, 15.5, 15.95], texels: [from, 398, to, 512] }))];
+// (LS-464, Philippine Airlines': the neo's fan ducts dark behind its white cowls, RP-C9935's, where the walls read the cowls' own texels, and its lips in chrome; and on the A320 and the A321 the inside of the
+// reverser, seen through the slot between its sleeve and the cowl, is one piece with the nozzle, whose metal drew a dark line there: the cowl's white, RP-C9914)
+const NEO = 'PW_PurePower_1100G_surface jetblue-nacelles', barrel = (fore, aft) => ({ material: 'ac3dmat1_surface', name: 'reverser barrel', colour: [...linear('#f0f1f3'), 1], metal: 0.1, rough: 0.28, box: [5.2, 6.42, 0.85, 2.85, fore, aft] });
+SPLITS['A21N|PAL'] = [...sleeves({ material: NEO, name: 'duct', colour: [...linear('#5b5f65'), 1], plain: true, inward: [5.85, 2.006], box: [4.5, 7.2, 0.6, 3.4, 16.5, 19.2] }, 'duct'),
+  { ...CHROME, material: NEO, name: 'engine lips', box: [4.4, 7.3, 0.6, 3.4, 15.5, 15.95], texels: [18, 10, 48, 440] }];
+SPLITS['A321|PAL'] = barrel(17.55, 19.66); SPLITS['A320|PAL'] = barrel(13.28, 15.375);
 /**
  * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
  * @returns {{ bin: Buffer, shell: number, pylon: number } | null} the new geometry file and the triangles each way; null

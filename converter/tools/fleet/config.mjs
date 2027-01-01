@@ -126,6 +126,7 @@ export const ENGINE_FIX = {
   // 21.45, RR 21.28 m; the -200's 3.20 m sooner, its main gear at 28.85 m to the -300's 32.05: GE 17.94, RR 18.08): the
   // library's nacelles 1.6–2.0 m aft, each measured at its own inlet lip (the kit's checked against the same pages,
   // 15 Nov); the -900's Trent 7000 already at 21.05 m, the kit's. Across: the library's 9.37 m, the kit's
+  'a333-ge': { parts: A330_ENGINE, dz: -1.243 }, // rim at 25.777 - 3.394 m in the -300's frame, to 21.14 m
   a333: { parts: A330_ENGINE, dz: -1.64 },        // Fiji's A330-343, Trent 772: its inlet at 22.92 m
   a332: { parts: A330_ENGINE, dz: -2.03 },        // Hawaiian's A330-243, Trent 772B: 20.11 m
   'a332-ge': { parts: A330_ENGINE, dz: -1.63 },   // Aer Lingus's A330-203, CF6-80E1: its lip ring at 19.57 m
@@ -179,7 +180,13 @@ export const DROP_FINISH = { 'b38m/alaska': ['alaska-nacelles'] };
  * near white) on every 767 livery but Delta's, whose doors kept the bare material, black. Delta's take the same paint.
  * Keyed by selector, then the material's name: its base colour.
  */
-export const MAT_FIX = { 'b763/delta': { '_Gray_Gl_surface': [0.9301, 0.9387, 0.9473, 1] } };
+export const MAT_FIX = {
+  'b763/delta': { '_Gray_Gl_surface': [0.9301, 0.9387, 0.9473, 1] },
+  // LS-514d. Only the four strakes use this grey on the V2500.
+  'a321/jetblue': {
+    'Material_surface': [0, 0.0137, 0.0976, 1]
+  }
+};
 
 /**
  * Landing gear in flat paint (LS-359; LS-351's #2, D-455: the class, not the case). A gear part (the rig's internal
@@ -215,6 +222,23 @@ export const GEAR_PAINT = {
  * doesn't take its paint from the image.
  */
 export const TEX_FIX = {
+  'b763/united': [
+    { image: 'UAL7-smoked', repair: 'united767Windows' },
+    { image: 'cabin-window-mask', repair: 'united767Cabin' }
+  ],
+  'a21n/delta': { image: 'PW_PurePower_1100G', repair: 'repairA21nCore', mechanical: true },
+  'a21n/hawaiian': { image: 'PW_PurePower_1100G', repair: 'repairA21nCore', mechanical: true },
+  'a21n/united': { image: 'PW_PurePower_1100G', repair: 'repairA21nCore', mechanical: true },
+  'a21n/jetblue': [
+    { image: 'PW_PurePower_1100G', repair: 'jetBlueCore', mechanical: true },
+    { image: 'jetblue-nacelles-color', repair: 'jetBlueNacelles' }
+  ],
+  'a321/jetblue': { image: 'JetBlue IAE cowls-color', repair: 'jetBlueIAE', on: 'Nacelle' },
+  'crj900/air-canada-express': { image: 'authored-color-0', repair: 'jazzKeel', on: 'Belly' },
+  'b789-current/eva-air': { image: 'body-color', repair: 'evaKeel', on: 'bodyfairing' },
+  'a320/american': { image: 'AAL', repair: 'americanSilver' },
+  'a321/american': { image: 'AAL', repair: 'americanSilver' },
+  'e75l/american': { image: 'authored-color-0', repair: 'americanRegionalSilver' },
   'a221/delta': [{ image: 'delta', repair: 'repairDeltaA221' }],
   'a223/delta': [
     { image: 'delta', repair: 'repairDeltaA223' },
@@ -227,7 +251,11 @@ export const TEX_FIX = {
     { image: 'breeze-engines-color', repair: 'repairBreezeEngines' },
     { image: 'authored-color-0', repair: 'repairA223Tyres', on: 'wheelL' }
   ],
-  'a223/air-canada': { image: 'body-color-0', repair: 'repairA223Tyres', on: 'wheelL' },
+  'a223/air-canada': [
+    { image: 'engines', repair: 'repairAirCanadaPylons' },
+    { image: 'body-color-0', repair: 'repairAirCanadaA223' },
+    { image: 'body-color-0', repair: 'repairA223Tyres', on: 'wheelL' }
+  ],
   'e75l/alaska': { image: 'authored-color-0', lift: { lo: 200, hi: 244, from: 228, to: 250, sat: 14 } },
   'b738/ryanair': { image: 'RYR', repair: 'repairRyanair737' },
   'b752/delta': { image: 'DAL4', repair: 'repairDelta757Decal' },

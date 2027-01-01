@@ -1,3 +1,6 @@
+export { repairAirCanadaA223, repairAirCanadaPylons, repairAirCanadaTips, airCanadaSurface } from './trace/profiles/ACA-BCS3.mjs';
+import { accessor } from './gltf.mjs';
+export { united767Cabin, united767Windows } from './united-767.mjs';
 import { breezeBody } from './trace/profiles/MXY-BCS3.mjs';
 export { repairBreezeWinglets, repairBreezeEngines } from './trace/profiles/MXY-BCS3.mjs';
 export { repairDeltaA223, repairDeltaFairing, projectDeltaA223Fairing } from './trace/profiles/DAL-BCS3.mjs';
@@ -271,4 +274,159 @@ export function repairA223Tyres({ w, h, data }) {
     [43, 44, 46].forEach((c, e) => { data[i + e] = Math.round(c * k); }); if (ch === 4) data[i + 3] = 255; n++;
   }
   return n;
+}
+
+// LS-514. The four IAE skins alone use this copy of the JetBlue atlas.
+// Both engine halves share each address. Move only the inboard UV islands
+// into blank paint on the converter's copy, leaving positions and faces alone.
+// The fan axis is 5.85 m from centre. The two islands for each part have
+// separate vertices even on the seams. N949JT, N995JL, N946JL, N937JB, N944JT.
+export function jetBlueIAE({ w, h, data }, { json, bin, image }) {
+  if (w !== 1024 || h !== 1024 || data.length !== w*h*4) throw new Error('IAE cowl atlas changed');
+  const parts = new Set(['Nacelle', 'Nacelle.001', 'Reverser', 'Reverser.001']);
+  for (const node of json.nodes) {
+    if (node.mesh == null) continue;
+    for (const p of json.meshes[node.mesh].primitives) {
+      const tex = json.materials[p.material]?.pbrMetallicRoughness?.baseColorTexture;
+      if (json.textures[tex?.index]?.source !== image) continue;
+      if (!parts.delete(node.name)) throw new Error('IAE sheet also used by ' + node.name);
+      const xyz = accessor(json, bin, p.attributes.POSITION);
+      const a = json.accessors[p.attributes.TEXCOORD_0], v = json.bufferViews[a.bufferView];
+      if (a.componentType !== 5126 || a.type !== 'VEC2') throw new Error('IAE UV format changed');
+      for (let i = 0; i < a.count; i++) {
+        const off = (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || 8);
+        const u = bin.readFloatLE(off), left = u < 0.5;
+        if (left !== (xyz[3*i+2] > 0)) bin.writeFloatLE(u + (left ? 0.25 : -0.25), off);
+      }
+    }
+  }
+  if (parts.size) throw new Error('Missing IAE parts ' + [...parts].join(', '));
+
+  // The source ink and its backing are both tinted navy. Recover the small letters
+  // from the blue channel (19–21 background, 89 ink), dropping "www.".
+  // Centre each address 1.4 m behind the front of the painted skin.
+  const navy = [0, 31, 88, 255], src = data.slice();
+  for (let i = 0; i < data.length; i += 4) data.set(navy, i);
+  for (const [x0, shift] of [[0, -15], [800, -16]]) {
+    for (let y = 443; y <= 453; y++) for (let x = y === 453 ? 95 : 96; x <= 161; x++) {
+      const i = 4 * (w*y + x0 + x);
+      const coverage = Math.max(0, Math.min(1, (src[i+2] - 21) / 68));
+      for (let j = 0; j < 3; j++) data[i+4*shift+j] = Math.round(navy[j] + coverage*(249-navy[j]));
+    }
+  }
+  return w*h;
+}
+
+// LS-514. The A321neo's silver in AAL.png is (201,205,210). The older
+// Airbus atlas is white there. Limit the change to the two fuselage rows
+// and the cowl islands at either edge, keeping the fin and mechanics.
+export function americanSilver({w,h,data}) {
+  let changed=0;
+  for(let y=0; y<h*.5; y++) for(let x=0; x<w; x++) {
+    if(y>=h*.393 && x>w*.26 && x<w*.74) continue;
+    const i=4*(y*w+x), r=data[i], g=data[i+1], b=data[i+2];
+    if(!data[i+3]) continue;
+    // Fade the correction to zero in the coloured ink and shadow lines.
+    const weight=Math.max(0, Math.min(1, (Math.min(r,g,b)-160)/95, 1-(Math.max(r,g,b)-Math.min(r,g,b))/30));
+    if(!weight) continue;
+    data[i]=Math.round(r-54*weight);
+    data[i+1]=Math.round(g-50*weight);
+    data[i+2]=Math.round(b-45*weight);
+    changed++;
+  }
+  return changed;
+}
+
+// The E175's authored sheet uses 219/224/229 for both sides. The
+// engine sheet has its own shading and is separate from this one.
+export function americanRegionalSilver({w,h,data}) {
+  let changed=0;
+  for (const [a,b] of [[.34,.59],[.75,.99]]) {
+    for(let y=Math.ceil(h*a); y<h*b; y++) for(let x=0; x<w; x++) {
+      const i=4*(y*w+x);
+      if(!data[i+3]) continue;
+      const diff=Math.max(Math.abs(data[i]-219), Math.abs(data[i+1]-224), Math.abs(data[i+2]-229));
+      if(diff>=24) continue;
+      const weight=1-diff/24;
+      data[i]-=Math.round(18*weight);
+      data[i+1]-=Math.round(19*weight);
+      data[i+2]-=Math.round(19*weight);
+      changed++;
+    }
+  }
+  return changed;
+}
+
+// LS-514. These are atlas coordinates in 820ths of the sheet, not a
+// transfer to another type. Both original sheets are square at 4096.
+function paintStrips({w,h,data}, spans, keep) {
+  if(w!==h) throw new Error('Expected square fuselage atlas');
+  let count=0;
+  for(const [left,right,top,bottom,rgb] of spans) {
+    for(let x=Math.round(w*left/820); x<Math.round(w*right/820); x++){
+      const first=typeof top==='function'?top((x+.5)*820/w):top;
+      for(let y=Math.round(h*first/820); y<Math.round(h*bottom/820); y++){
+        const i=4*(y*w+x);
+        if(!data[i+3] || keep?.(data[i],data[i+1],data[i+2])) continue;
+        if(data[i]!==rgb[0]||data[i+1]!==rgb[1]||data[i+2]!==rgb[2]){
+          data[i]=rgb[0];data[i+1]=rgb[1];data[i+2]=rgb[2];count++;
+        }
+      }
+    }
+  }
+  return count;
+}
+
+export function jazzKeel(im) {
+  // The underside runs off the two body strips into their white padding.
+  // Keep the sides' top edges at 122 and 268, including across the door UVs.
+  const dark=[24,27,30];
+  return paintStrips(im,[
+    // The two nose gear doors have separate islands on the same sheet.
+    // Checked all 28 faces and the adjacent fin and rudder islands.
+    [2,324,1,75,dark],
+    // Opposing rows run nose to tail and tail to nose. The UVs at
+    // the nose begin at 1 and 819, those aft of the wing end at 711
+    // and 109. Include padding under those curved ends for the mips.
+    [0,28,124,136,dark],[28,711,124,142,dark],
+    [109,792,270,288,dark],[792,820,270,282,dark],
+    [258,561,122,150,dark],[258,561,268,297,dark]
+  ]);
+}
+
+export function evaKeel(im) {
+  // The bodyfairing mesh reads three islands. Continue the green of
+  // the surrounding keel below the orange stripe on both flanks.
+  const green=[0,26,11];
+  // The orange line follows the fuselage, descending over the
+  // front fairing. Keep its original pixels, including the shaded border
+  // (226,93,22 and 214,108,52), as we fill pale holes in those same rows.
+  const stripe=(r,g,b)=>r>g+55 && g>b+20;
+  return paintStrips(im,[
+    [231,312,44,58,green],
+    [312,525,x=>43+0.00029*(x-406)**2,59,green],
+    [294,506,x=>160+0.00028*(x-409)**2,176,green],
+    [272,538,182,261,green]
+  ],stripe);
+}
+
+export { jetBlueCore, jetBlueNacelles, jetBlueCowls, jetBlueExhaust } from './jetblue-a321-engines.mjs';
+
+// F-245. The PW1100G's mechanical sheet is shared across these three liveries.
+// Keep the cone, fan, strakes and dark inner duct. The violet joint on the
+// outer sleeve is darker than the duct, so only use that threshold to its left.
+export function repairA21nCore({w, h, data}) {
+  if (w !== 512 || h !== 512 || data.length !== 4*w*h) throw new Error('Expected the 512 × 512 PW mechanical sheet');
+  let changed = 0;
+  for (let y = 231; y < 320; y++) for (let x = 158; x < 278; x++) {
+    const i = 4*(w*y+x), light = .3*data[i] + .59*data[i+1] + .11*data[i+2];
+    if (x < 229 && light < 90) continue;
+    // Match the heat-tinted metal on JetBlue and Philippine Airlines.
+    const scale = Math.max(.86, Math.min(1.08, light / 196));
+    data[i] = Math.round(126*scale);
+    data[i+1] = Math.round(115*scale);
+    data[i+2] = Math.round(104*scale);
+    changed++;
+  }
+  return changed;
 }

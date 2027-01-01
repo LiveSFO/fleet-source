@@ -8,6 +8,7 @@
  */
 export const WINDSCREEN = {
   'A333|SWR': { from: 'a332-ge-aer-lingus', own: [247 / 215, 248 / 215, 247 / 215] },
+  'A333|PAL': { from: 'a332-ge-aer-lingus', own: [240 / 215, 241 / 215, 243 / 215] },
   'A333|EIN': { from: 'a332-ge-aer-lingus', own: [238 / 215, 240 / 215, 242 / 215] }
 };
 const packed = v => v.extensions.EXT_meshopt_compression;

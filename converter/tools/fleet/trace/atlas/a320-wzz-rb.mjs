@@ -30,8 +30,16 @@ export const KEEL = [
   [1267, 415, 1271, 417, 1275, 417]   // (a pink tick in the indigo, 23.6 m aft)
 ];
 
-export function restore(atlas, index) {
+// The inlet and wingtip geometry is shared. The keel boxes are specific to Wizz.
+export function hardware(atlas, index) {
   if (index !== 3) return;
   if (atlas.w !== 2048 || atlas.h !== 2048) throw new Error("a320-wzz-rb: the picture of the body and the cowls has another size; place the lips and the keel's boxes again");
-  lip(atlas, [[20, 44, 44, 52], [2028, 2002, 2002, 1995]], [808, 1013], [826, 984]); keel(atlas, KEEL);
+  lip(atlas, [[20, 44, 44, 52], [2028, 2002, 2002, 1995]], [808, 1013], [826, 984]);
+}
+
+export function restore(atlas, index) {
+  hardware(atlas, index);
+  if (index === 3) {
+    keel(atlas, KEEL);
+  }
 }

@@ -52,7 +52,23 @@ export function nacelle({ w, h, data }) {
 // The keel as the A320's (keel), on the A321s' body picture: white and pink, the port half first.
 export const KEEL = [[500, 311, 772, 326, 700, 300], [772, 311, 800, 326, 800, 305], [1274, 711, 1310, 727, 1300, 705], [1244, 711, 1274, 727, 1244, 705]];
 
+// F-231. Image 4 retains the donor's mechanical parts. Keep the airline's
+// strakes on the left, the cone above and the fan below. The dark duct ends
+// before the violet joint, which belongs to the outer metal even in shadow.
+export function pwCore({ w, h, data }) {
+  if (w !== 512 || h !== 512 || data.length !== 4 * w * h) throw new Error('Expected a 512 × 512 PW1100G sheet');
+  for (let y = 232; y < 320; y++) for (let x = 159; x < 278; x++) {
+    const i = 4 * (w * y + x), light = .3 * data[i] + .59 * data[i + 1] + .11 * data[i + 2];
+    if (x < 229 && light < 90) continue;
+    const shade = Math.max(.86, Math.min(1.08, light / 196));
+    data[i] = Math.round(136 * shade);
+    data[i + 1] = Math.round(128 * shade);
+    data[i + 2] = Math.round(120 * shade);
+  }
+}
+
 export function restore(atlas, index) {
+  if (index === 4) pwCore(atlas);
   if (index === 6) sharklet(atlas);
   if (index === 5) nacelle(atlas);
   if (index === 3) { post(atlas); keel(atlas, KEEL); }

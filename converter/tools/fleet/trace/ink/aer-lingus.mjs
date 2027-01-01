@@ -51,7 +51,7 @@ const L = {
   2: [0.95, [[0.12, 0.72], [0.24, 0.87], [0.64, 0.88], [0.8, 0.74], [0.76, 0.58], [0.16, 0.13], [0.84, 0.12]]], 0: [0.98, oval(0.48, 0.5, 0.36, 0.38)], 1: [0.5, [[0.12, 0.7], [0.34, 0.86], [0.34, 0.12]]], '-': [0.6, [[0.14, 0.42], [0.46, 0.42]]], ' ': [0.36],
   n: [0.78, [[0.12, 0.46], [0.16, 0.74], [0.32, 0.88], [0.52, 0.88], [0.64, 0.76], [0.64, 0.46]]], e: [0.8, [[0.14, 0.68], [0.64, 0.68], [0.62, 0.8], [0.46, 0.89], [0.24, 0.87], [0.13, 0.72], [0.16, 0.54], [0.32, 0.46], [0.64, 0.46]]], o: [0.8, oval(0.4, 0.67, 0.27, 0.21)]
 };
-const lettering = (text, { lean = 0 } = {}) => { let x = 0; const S = [[], []]; for (const c of text) { const [w, ...l] = L[c]; for (const q of l) S[+/[a-z]/.test(c)].push(q.map(([a, b]) => [x + a + lean * b, b])); x += w; } const big = pen(S[0], 0.23), low = S[1].length ? pen(S[1], 0.15) : () => false; return { length: x + lean, height: 1, test: (u, v) => big(u, v) || low(u, v) }; };
+export const lettering = (text, { lean = 0 } = {}) => { let x = 0; const S = [[], []]; for (const c of text) { const [w, ...l] = L[c]; for (const q of l) S[+/[a-z]/.test(c)].push(q.map(([a, b]) => [x + a + lean * b, b])); x += w; } const big = pen(S[0], 0.23), low = S[1].length ? pen(S[1], 0.15) : () => false; return { length: x + lean, height: 1, test: (u, v) => big(u, v) || low(u, v) }; };
 /** Airbus's ball of stripes before the older types' names */
 const ball = { length: 1, height: 1, test: (x, y) => { const u = x - 0.5, w = y - 0.5; return Math.hypot(u, w) < 0.5 && Math.sin((w - u * 0.45 + 0.35 * u * u) * 21) > -0.25; } };
 /** the type's name behind the first doors: `port` and `right` the station of the end nearest the nose, its foot at row `row`; `mark` the ball's size, before the name as read */

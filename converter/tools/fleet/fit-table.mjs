@@ -21,6 +21,13 @@ export function fitInputKey(entries) {
   return hash.digest('hex').slice(0, 40);
 }
 
+export function recordFit(table, af, twin, key, fit, liveries) {
+  const row = table.airframes[af] ??= { twin, variants: {}, liveries: {} };
+  row.variants[key] = fit;
+  // A derived engine variant has its own output name but no new source geometry at fit time.
+  for (const { asset } of liveries) row.liveries[asset.selector.split('/')[1]] = key;
+}
+
 export function readFitTable(file) {
   const table = JSON.parse(fs.readFileSync(file, 'utf8'));
   const invalid = part => { throw new Error(`${file}: invalid fleet fit table (${part})`); };

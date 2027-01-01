@@ -12,7 +12,7 @@ import { paintMaterial } from './nacelle.mjs';
  * By pair, in metres on the template: `copy`, the panes, both sides' or one's (a third entry of `z`, 'port' or 'right'), whose stations aft of the nose
  * lie in `z`, again at [inwards, up, aft] from there; `plug`, the stations of those closed, span by span, in `colour`; `out` (LS-485), the spans whose
  * panes are left out altogether: the library's 787s have theirs a centimetre proud of a closed skin, which the paint covers, so nothing
- * need stand in for them and no draw is added. A span may name one side, 'port' or 'right' (null for both), and one closed the colour of its
+ * need stand in for them and no draw is added; `nudge` (LS-464), [from, to, metres aft]: the panes between two stations moved into their openings. A span may name one side, 'port' or 'right' (null for both), and one closed the colour of its
  * place where that isn't `colour`, a title's letter: [from, to, side, ink], or, where a letter's edge crosses it, the colour up to a station and
  * the one from there: [from, to, side, ink, station, ink]; a mesh more for each colour. `back` (LS-485): a plate in `colour` behind
  * every pane, that many metres larger each way, for a hull whose cut-outs are wider than its panes: the library's 777s leave a ring of 3 cm
@@ -20,6 +20,25 @@ import { paintMaterial } from './nacelle.mjs';
  */
 const AFT_737 = { copy: [{ z: [28.6, 29.2, 'port'], by: [0.022, 0, 0.51] }, { z: [28.2, 28.6, 'right'], by: [0.008, 0, 0.506] }, { z: [28.2, 28.6, 'right'], by: [0.04, 0, 1.016] }] };
 export const PANES = {
+  // RP-C4115 has 13 ahead of door 2, Delta's model has 14.
+  'A321|CEB': { copy: [], plug: [[12.9,13.32]], colour: '#f6f7f7' },
+  'A21N|CEB': {
+    copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [34.3, 34.8], by: [0.015, 0.0025, 0.5325] }],
+    plug: [[26.3, 27.9]], colour: '#f6f7f7'
+  },
+  // OYW / OYP have the overwing exits, with a silver panel at door three.
+  'A21N|JST': {
+    copy: [{ z: [12.3,13.4], by: [-0.005,0.0025,1.065] }, { z: [22.1,23.6], by: [-0.015,0.0025,2.135] }],
+    plug: [[26.3,27.9]], colour: '#c9ccd1'
+  },
+  // 9M-AGG has one more pane than Avianca behind the exits. Copy
+  // the last pane at 27.62 m one pitch aft, following the taper.
+  'A20N|AXM': { copy: [{ z: [27.38, 27.86], by: [0.01, 0, 0.5334] }] },
+  // AirAsia 9M-VAD, ACF exits and 14 panes aft of door three.
+  'A21N|AXM': {
+    copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [34.3, 34.8], by: [0.015, 0.0025, 0.5325] }],
+    plug: [[26.3, 27.9]], colour: '#dc202b'
+  },
   'A21N|WZZ': {
     copy: [{ z: [12.3, 13.4], by: [-0.005, 0.0025, 1.065] }, { z: [22.1, 23.6], by: [-0.015, 0.0025, 2.135] }, { z: [34.3, 34.8], by: [0.015, 0.0025, 0.5325] }],
     plug: [[26.3, 27.9]], colour: '#c6007e'
@@ -43,6 +62,14 @@ export const PANES = {
   // groups of windows behind its second door and its blank frames, four of them inside the title's letters; Air France's first window of the
   // forward cabin and last of the aft one, which the library hasn't got)
   'B772|KLM': { plug: [[8.3, 8.62], [15.29, 15.61], [15.82, 16.14, 'right'], [18.6, 18.9], [23.36, 23.68], [37.48, 37.8]], back: 0.045, colour: '#00a1e1' },
+  // PAL’s two intermediate blanks split the second group into 11, 4 and 4 panes.
+  // The donor panes start at 25.5325 and 44.84 m. Keep the adjacent
+  // painted centres at 25.451 and 44.739 m outside those selections.
+  'B77W|PAL': {
+    plug: [[15.2, 16.18], [18.55, 18.92], [25.50, 25.85], [28.15, 28.52],
+      [31.25, 31.7], [44.79, 45.7], [47.6, 47.98]],
+    back: 0.045, colour: '#f0f1f3'
+  },
   'B77W|QTR': {
     copy: [{ z: [29.1, 29.55], by: [-0.03, 0, -0.5375] }],
     plug: [
@@ -50,6 +77,7 @@ export const PANES = {
       [20.1, 20.45, 'port', '#c4cccc', 20.235, '#611534'], [20.1, 20.45, 'right'], [25.45, 25.85], [28.15, 28.52], [41.55, 41.93], [44.23, 45.7], [47.6, 47.98]
     ], back: 0.045, colour: '#c4cccc'
   },
+  'A359|PAL': { copy: [{ z: [8.5, 8.95], by: [0.058, 0, -0.65] }, { z: [50.3, 50.85], by: [0.028, 0, 0.655] }] },
   'A359|AFR': { copy: [{ z: [8.5, 8.95], by: [0.058, 0, -0.65] }, { z: [50.3, 50.85], by: [0.028, 0, 0.655] }] },
   // (LS-486: Solaseed Air's 737-800s have 42 windows on the left and 43 on the right, one and two more by the aft door than the library's; Skymark's one more ahead on the left)
   'B738|SNJ': AFT_737, 'B738|SKY': { copy: [{ z: [6.9, 7.2, 'port'], by: [0.001, 0, -0.508] }, ...AFT_737.copy] }
@@ -58,6 +86,11 @@ export const PANES = {
 Object.assign(PANES, { 'B738|TOM': PANES['B738|SKY'], 'B789|TOM': { out: [[16.8, 17.2], [47.5, 48.6]] }, 'B788|TOM': { out: [[41.9, 42.3]] } });
 // (LS-417, Jet2's: its silver 737-800s' windows as Skymark's; its A321neos' as Wizz Air's, but for 13 aft of the door behind the wing)
 Object.assign(PANES, { 'B738|EXS': PANES['B738|SKY'], 'A21N|EXS': { copy: PANES['A21N|WZZ'].copy.slice(0, 2), plug: [[26.3, 27.9]], back: 0.045, colour: '#f0f1f3' } });
+// (LS-464, Philippine Airlines': on both A321s none right behind the front door nor right ahead of the second, on the neos two more closed ahead of the third and one more on the left by the last: RP-C9914 and
+// RP-C9928, RP-C9934 and RP-C9935. The skin's openings there close, FITTINGS below. And eight panes a side of JetBlue's hull lie 7 to 17 mm off their openings, whose edges cut into them: into their middles)
+const NUDGE = [[11.516, 0.0125], [21.241, 0.01], [21.774, 0.0065], [23.904, -0.0115], [29.771, -0.0165], [32.969, -0.009], [33.502, -0.014], [34.566, -0.0115]].map(([z, by]) => [z - 0.2, z + 0.2, by]);
+Object.assign(PANES, { 'A321|PAL': { nudge: NUDGE, out: [[6, 6.4], [12.9, 13.3]] },
+  'A21N|PAL': { nudge: NUDGE, copy: [{ z: [34.3, 34.8, 'port'], by: [0.015, 0.0025, 0.5325] }], out: [[6, 6.4], [12.9, 13.3], [23.2, 24.15]] } });
 /** the geometry file again, view by view (4-byte aligned), those in `now` (a view's index → its bytes) as they are now, and their places in the fallback buffer */
 export function refile(g, bin, MO, now) {
   const parts = []; let size = 0, fsize = 0;
@@ -101,6 +134,14 @@ export const FITTINGS = { 'B738|SNJ': [...DOOR_737, LOWER_BLADE('AAL_')], 'B738|
   'A21N|EIN': [{ material: 'AAL_surface', y: [5.9, 6.4], z: [7.05, 7.55], away: [460 / 2048, 153 / 2048, 522 / 2048, 178 / 2048], slip: [150 / 2048, 0] }] };
 // (TUI's two are drawn on LS-501's mended hulls, whose doors, hinges, ports, holes and bars are right: the 737-800 needs nothing moved, nor does Jet2's (LS-417), on the MAX only the aft doors' handles go, as on Skymark's: its paint has them)
 Object.assign(FITTINGS, { 'B38M|TOM': FITTINGS['B38M|SKY'].slice(2, 4) });
+// (LS-464: on Philippine Airlines' A321s the windows PANES leaves out are closed in the skin itself: flat plugs behind their openings showed a dark gap from ahead. And two aerials ahead of the wing read the
+// texels of the title, black patches on white: they read white ones behind it)
+const SHUT = (...spans) => spans.map(z => ({ material: 'jetBlue_surface', y: [4.3, 4.8], z })), AERIALS = [
+  { material: 'jetBlue_surface', y: [5.9, 6.4], z: [7.05, 7.55], away: [464 / 2048, 155 / 2048, 520 / 2048, 177 / 2048], slip: [88 / 2048, 0] },
+  { material: 'jetBlue_surface', y: [1.6, 2.1], z: [9.95, 10.5], away: [361 / 2048, 170 / 2048, 396 / 2048, 181 / 2048], slip: [200 / 2048, 0] }];
+PANES['A21N|CCA'] = PANES['A21N|EIN'];
+FITTINGS['A21N|CCA'] = FITTINGS['A21N|EIN'];
+Object.assign(FITTINGS, { 'A321|PAL': [...SHUT([6, 6.4], [12.9, 13.3]), ...AERIALS], 'A21N|PAL': [...SHUT([6, 6.4], [12.9, 13.3], [23.2, 23.7], [23.7, 24.15]), ...AERIALS] });
 /** @param {any} g the glTF (changed in place) @param {Buffer} bin @param {any} MO meshopt() @param {{ material: string, z: any[], y?: number[], x?: number[], by?: number[], lean?: number, away?: number[], slip?: number[] }[]} plan
  *  @returns {{ bin: Buffer, corners: number, closed: number, gone: number } | null} the new geometry file, the corners moved, the openings closed and the faces taken out; null where a part, an opening or a face isn't there */
 export function moveFittings(g, bin, MO, plan) {
@@ -160,18 +201,19 @@ export function moveFittings(g, bin, MO, plan) {
 }
 /**
  * @param {any} g the glTF (changed in place) @param {Buffer} bin its geometry file (buffers[0]) @param {any} MO meshopt()
- * @param {{ copy?: { z: any[], by: number[] }[], plug?: number[][], out?: any[][], back?: number, colour?: string }} plan PANES' entry
+ * @param {{ copy?: { z: any[], by: number[] }[], plug?: number[][], out?: any[][], nudge?: number[][], back?: number, colour?: string }} plan PANES' entry
  * @returns {{ bin: Buffer, added: number, plugged: number, gone: number, plates: number, backs: number, meshes: number } | null} the new geometry file, the faces
  *   added, the plugs' and those left out, the plates set behind panes and their faces, the meshes (so draws) added; null where the model has no cabin panes of its own,
  *   or none at one of the plan's places
  */
 export function placePanes(g, bin, MO, plan) {
+  plan = donorPanePlan(g, plan);
   // (a template may keep its doors' small windows in a mesh of their own, ahead of the cabin's, as the library's 737-800s do: the first with panes at every place of the plan)
   for (const i of [...g.nodes.keys()].filter(i => 'mesh' in g.nodes[i] && g.materials[g.meshes[g.nodes[i].mesh].primitives[0].material]?.extras?.cabin)) { const r = placeOn(i, g, bin, MO, plan); if (r) return r; }
   return null;
 }
 /** the same on one mesh of panes, `nodeI`'s; nothing is changed where the answer is null */
-function placeOn(nodeI, g, bin, MO, { copy = [], plug = [], out = [], back = 0, colour }) {
+function placeOn(nodeI, g, bin, MO, { copy = [], plug = [], out = [], nudge = [], back = 0, colour }) {
   const node = g.nodes[nodeI], prim = g.meshes[node.mesh].primitives[0], at = prim.attributes, [pa, na, ia] = [at.POSITION, at.NORMAL, prim.indices].map(i => g.accessors[i]);
   if (pa.componentType !== 5122 || ia.componentType !== 5123 || Object.keys(at).length !== 2) throw new Error('placePanes: panes of int16 positions, normals and uint16 indices expected, without a texture');
   const packed = a => g.bufferViews[a.bufferView].extensions.EXT_meshopt_compression;
@@ -183,6 +225,7 @@ function placeOn(nodeI, g, bin, MO, { copy = [], plug = [], out = [], back = 0, 
   const pos = [...new Int16Array(decode(pa).buffer)], nrm = [...decode(na)], idx = new Uint16Array(decode(ia).buffer), w = packed(pa).byteStride / 2, m = packed(na).byteStride;
   const T = node.translation || [0, 0, 0], S = node.scale || [1, 1, 1], within = (k, [z0, z1]) => { const z = T[2] + S[2] * pos[k * w + 2]; return z >= z0 && z <= z1; };
   const faces = []; for (let t = 0; t < idx.length; t += 3) faces.push([...idx.subarray(t, t + 3)]);
+  const moved = nudge.flatMap(([z0, z1, by]) => [...Array(pa.count).keys()].filter(k => within(k, [z0, z1])).map(k => [k * w + 2, Math.round(by / S[2])])); for (const [k, d] of moved) pos[k] += d;
   const side = k => (T[0] + S[0] * pos[k * w] < 0 ? 'port' : 'right'), lies = (f, [z0, z1, on]) => f.every(k => within(k, [z0, z1])) && (!on || side(f[0]) === on);
   if (out.some(o => !faces.some(f => lies(f, o)))) return null;
   const plugs = faces.filter(f => plug.some(o => lies(f, o))), gone = new Set(faces.filter(f => out.some(o => lies(f, o))));
@@ -237,7 +280,15 @@ function placeOn(nodeI, g, bin, MO, { copy = [], plug = [], out = [], back = 0, 
     (parent ? parent.children : g.scenes[g.scene || 0].nodes).push(g.nodes.length - 1);
   }
   const bytesOf = a => new Uint8Array(a.buffer), list = f => bytesOf(Uint16Array.from(f.flat()));
-  const file = refile(g, bin, MO, new Map([[ia.bufferView, list([...glass, ...copies])], ...(copies.length || inks.size ? [[pa.bufferView, bytesOf(Int16Array.from(pos))], [na.bufferView, Uint8Array.from(nrm)]] : []), ...[...lists].map(([i, closed]) => [i, list(closed)])]));
+  const file = refile(g, bin, MO, new Map([[ia.bufferView, list([...glass, ...copies])], ...(copies.length || inks.size || moved.length ? [[pa.bufferView, bytesOf(Int16Array.from(pos))], [na.bufferView, Uint8Array.from(nrm)]] : []), ...[...lists].map(([i, closed]) => [i, list(closed)])]));
   pa.count = na.count = pos.length / w; ia.count = 3 * (glass.length + copies.length);
   return { bin: file, added: copies.length, plugged: plugs.length, gone: gone.size, plates: plates.length, backs: back ? [...inks.values()].flat().length : 0, meshes: inks.size };
+}
+
+// LS-514c. LS-464's PAL plan corrects the same offsets on older
+// donors. Keep its airline-specific copies and closures in both cases.
+export function donorPanePlan(g, plan) {
+  if (!g.extras?.livesfo?.jetBluePanes || !plan.nudge) return plan;
+  const { nudge, ...layout } = plan;
+  return layout;
 }

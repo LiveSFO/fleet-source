@@ -127,7 +127,9 @@ function mendBreeze({ w, h, data }) {
  * @param {string} key the livery ("kit model|airline")
  * @returns {number} the texels drawn (0: nothing to mend)
  */
+import { mendAirCanada } from './trace/profiles/ACA-BCS3.mjs';
 export function mendBake(img, key) {
+  if (key === 'a220-300|ACA') return mendAirCanada(img);
   if (key === 'a220-300|DAL') return mendDeltaA223(img);
   if (key === 'a220-100|DAL') return mendDeltaA221(img);
   if (key === 'a220-300|MXY') return mendBreeze(img);
@@ -139,7 +141,7 @@ export function mendBake(img, key) {
   return n;
 }
 /** whether a livery has anything to mend @param {string} key */
-export const hasMend = key => key === 'a220-100|DAL' || key === 'a220-300|DAL' || key === 'a220-300|MXY' || !!(BAY_BOX[key.split('|')[0]] || MIRROR[key]);
+export const hasMend = key => key === 'a220-300|ACA' || key === 'a220-100|DAL' || key === 'a220-300|DAL' || key === 'a220-300|MXY' || !!(BAY_BOX[key.split('|')[0]] || MIRROR[key]);
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* the stored pictures mended, their textures made again (no browser)                                                   */

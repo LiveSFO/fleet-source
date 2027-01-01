@@ -428,3 +428,27 @@ export function quantize(E, mesh, grid, uvq, normalBits = 8) {
   }
   return { n, pos, qmin, qmax, nrm, normalStride: normalBits <= 8 ? 4 : 8, uv };
 }
+
+// F-242. The native JetBlue A321s use the same openings on both sides.
+// Measure the pane after simplification, in the packed grid. The lite
+// outline can lose a different corner on each face. Translate every
+// vertex of the pane together, including the recessed part of the rim.
+export function centreJetBluePanes({ pos, qmin, qmax }, { off, step }) {
+  for (const z of [11.516, 21.241, 21.774, 23.904, 29.771, 32.969, 33.502, 34.566]) {
+    const target = (z - off[2]) / step;
+    for (const side of [-1, 1]) {
+      const glass = [];
+      for (let i = 0; i < pos.length; i += 4) {
+        if (side * (off[0] + step * pos[i]) > 0 && Math.abs(pos[i+2] - target) * step < 0.2) glass.push(i+2);
+      }
+      if (!glass.length) throw new Error(`JetBlue A321 missing pane at ${z} on side ${side}`);
+      const corners = glass.map(i => pos[i]);
+      const delta = Math.round(target - (Math.min(...corners) + Math.max(...corners)) / 2);
+      if (Math.abs(delta) * step > 0.02) throw new Error(`JetBlue A321 pane outside tolerance at ${z}`);
+      for (const i of glass) pos[i] += delta;
+    }
+  }
+  const stations = pos.filter((_,i) => i % 4 === 2);
+  qmin[2] = Math.min(...stations);
+  qmax[2] = Math.max(...stations);
+}
